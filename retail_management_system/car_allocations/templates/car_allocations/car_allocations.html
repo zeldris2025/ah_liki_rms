@@ -1,6 +1,7 @@
 {% extends 'shops/base.html' %}
+{% load static %}
 {% block content %}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="{% static 'vendor/flatpickr/flatpickr.min.css' %}">
 <style>
   .ca, #booking-modal { --c81: #2563EB; --c82: #7C3AED; --cRingo: #D97706; --cRanger: #059669; --cRaize18: #DC2626; --cRaize17: #0891B2; --radius: 14px; --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.05); }
   .ca .section-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin: 0 0 10px; }
@@ -317,7 +318,7 @@
 </div>
 {% endif %}
 
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="{% static 'vendor/flatpickr/flatpickr.min.js' %}"></script>
 <script>
 // Runs once the page has loaded, because base.html loads Bootstrap after this block
 document.addEventListener('DOMContentLoaded', function () {

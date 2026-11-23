@@ -1,150 +1,226 @@
 {% extends 'shops/base.html' %}
+{% load sms_ui %}
+{% block title %}{{ shop.name }} — Client profile{% endblock %}
 {% block content %}
-<!-- Hero -->
-<div class="detail-hero" style="display:flex;justify-content:space-between;align-items:flex-start">
-  <div>
-    <div style="color:rgba(255,255,255,.55);font-size:12px;margin-bottom:6px;letter-spacing:.06em;text-transform:uppercase">{{ shop.island }}</div>
-    <div style="color:#fff;font-size:24px;font-weight:700;line-height:1.2">{{ shop.name }}</div>
-    {% if shop.address %}<div style="color:rgba(255,255,255,.65);font-size:13px;margin-top:8px">📍 {{ shop.address }}</div>{% endif %}
-  </div>
-  <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-      {% if shop.tip_top %}<span class="badge-custom badge-green">✦ Tip Top</span>{% endif %}
-      {% if shop.taula_fridge %}<span class="badge-custom badge-blue">🧊 Taula</span>{% endif %}
-      {% if shop.talofa_voucher %}<span class="badge-custom badge-accent">💳 Talofa</span>{% endif %}
-      {% if shop.faakau_com %}<span class="badge-custom badge-amber">🛒 Faakau.com</span>{% endif %}
-    </div>
-    <span class="badge-custom {% if shop.island == 'Upolu' %}badge-blue{% else %}badge-amber{% endif %}">{{ shop.island }}</span>
-  </div>
-</div>
+<style>
+  .cp-hero { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; flex-wrap:wrap; }
+  .cp-name { color:#fff; font-size:26px; font-weight:700; line-height:1.2; letter-spacing:-.02em; }
+  .cp-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .cp-chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:rgba(255,255,255,.88);
+             background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.14); padding:5px 10px; border-radius:999px; }
+  .cp-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .cp-actions .btn-sms { background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.2); }
+  .cp-actions .btn-sms:hover { background:rgba(255,255,255,.18); color:#fff; }
+  .cp-actions .btn-sms.gold { background:var(--gold); border-color:var(--gold); color:var(--navy); }
+  .cp-tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:0 0 20px; overflow-x:auto; scrollbar-width:none; position:sticky; top:64px; z-index:5; background:var(--bg); }
+  .cp-tabs a { padding:10px 14px; font-size:13px; font-weight:600; color:var(--sub); text-decoration:none; border-bottom:2px solid transparent; white-space:nowrap; display:inline-flex; gap:7px; align-items:center; transition:color .15s, border-color .15s; }
+  .cp-tabs a:hover { color:var(--ink); }
+  .cp-tabs a.on { color:var(--blue); border-color:var(--blue); }
+  .cp-tabs .n { font-size:10.5px; background:#EBEFF5; color:var(--ink-2); border-radius:999px; padding:1px 7px; }
+  .cp-sec { scroll-margin-top:130px; margin-bottom:18px; }
+  .info-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+  .info { background:#F8FAFD; border:1px solid var(--line-2); border-radius:12px; padding:12px 14px; min-width:0; }
+  .info-l { color:var(--sub); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; margin-bottom:5px; display:flex; align-items:center; gap:6px; }
+  .info-v { color:var(--ink); font-weight:600; font-size:14px; overflow-wrap:anywhere; }
+  .info-v a { color:inherit; }
+  .prog { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; }
+  .prog .tick { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex-shrink:0; }
+  .prog.on .tick { background:var(--teal-soft); color:var(--teal); }
+  .prog.off .tick { background:#EEF1F6; color:#A9B4C4; }
+  .prog b { font-size:13.5px; display:block; }
+  .prog span { font-size:12px; color:var(--sub); }
+  .photo-tile { border-radius:12px; overflow:hidden; cursor:pointer; border:1px solid var(--line); position:relative; background:#0D1828; aspect-ratio:4/3; padding:0; display:block; width:100%; }
+  .photo-tile img { width:100%; height:100%; object-fit:cover; transition:transform .35s var(--ease), opacity .2s; display:block; }
+  .photo-tile:hover img { transform:scale(1.05); }
+  .photo-tile::after { content:''; position:absolute; inset:0; background:linear-gradient(to top,rgba(0,0,0,.45) 0%,transparent 55%); }
+  .photo-tile span { position:absolute; bottom:7px; right:9px; z-index:1; background:rgba(0,0,0,.55); color:#fff; font-size:11px; font-weight:600; padding:3px 8px; border-radius:6px; }
+  @media (max-width: 900px) { .sales-split { grid-template-columns:minmax(0,1fr) !important; } }
+  @media (max-width: 991px) { .cp-tabs { top:60px; } }
+</style>
 
-<!-- Info cards -->
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:28px">
-  <div style="background:var(--surface);border-radius:10px;padding:12px 16px">
-    <div style="color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Customer Code</div>
-    <div style="color:var(--primary);font-weight:600;font-size:14px;overflow-wrap:anywhere">{{ shop.customer_code|default:"—" }}</div>
+<!-- Hero -->
+<section class="detail-hero">
+  <div class="cp-hero">
+    <div style="min-width:0">
+      <div class="eyebrow" style="color:var(--gold)">Client profile · {{ shop.island }}</div>
+      <div class="cp-name">{{ shop.name }}</div>
+      {% if shop.address %}<div style="color:rgba(255,255,255,.7);font-size:13px;margin-top:8px;display:flex;gap:6px;align-items:center">{% ui_icon "pin" 15 %} {{ shop.address }}</div>{% endif %}
+      <div class="cp-chips">
+        {% if shop.customer_code %}<span class="cp-chip">{% ui_icon "tag" 13 %} {{ shop.customer_code }}</span>{% endif %}
+        {% if shop.customer_type %}<span class="cp-chip">{% ui_icon "layers" 13 %} {{ shop.customer_type }}</span>{% endif %}
+        {% if shop.territory %}<span class="cp-chip">{% ui_icon "map" 13 %} {{ shop.territory }}</span>{% endif %}
+        {% if shop.tip_top %}<span class="badge-custom badge-green">✦ Tip Top</span>{% endif %}
+        {% if shop.taula_fridge %}<span class="badge-custom badge-blue">Taula</span>{% endif %}
+        {% if shop.talofa_voucher %}<span class="badge-custom badge-accent">Talofa</span>{% endif %}
+        {% if shop.faakau_com %}<span class="badge-custom badge-amber">Faakau.com</span>{% endif %}
+      </div>
+    </div>
+    <div class="cp-actions">
+      {% if access.edit_clients %}<a href="{% url 'edit_shop' shop.id %}" class="btn-sms sm gold">{% ui_icon "wrench" 14 %} Edit Client &amp; Photos</a>{% endif %}
+      {% if access.fe_ordering %}<a href="{% url 'fe_place_order' %}?shop={{ shop.id }}" class="btn-sms sm">{% ui_icon "cart" 14 %} Place FE order</a>{% endif %}
+      <a href="{% url 'atlas' %}" class="btn-sms sm">{% ui_icon "map" 14 %} Ah Liki Atlas</a>
+    </div>
   </div>
-  <div style="background:var(--surface);border-radius:10px;padding:12px 16px">
-    <div style="color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Customer Type</div>
-    <div style="color:var(--primary);font-weight:600;font-size:14px;overflow-wrap:anywhere">{{ shop.customer_type|default:"—" }}</div>
-  </div>
-  <div style="background:var(--surface);border-radius:10px;padding:12px 16px">
-    <div style="color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Contact Person</div>
-    <div style="color:var(--primary);font-weight:600;font-size:14px;overflow-wrap:anywhere">{{ shop.contact_person|default:"—" }}</div>
-  </div>
-  <div style="background:var(--surface);border-radius:10px;padding:12px 16px">
-    <div style="color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Phone Number</div>
-    <div style="color:var(--primary);font-weight:600;font-size:14px;overflow-wrap:anywhere">{% if shop.phone and shop.phone != "n/a" %}<a href="tel:{{ shop.phone }}" style="color:inherit">{{ shop.phone }}</a>{% else %}—{% endif %}</div>
-  </div>
-  <div style="background:var(--surface);border-radius:10px;padding:12px 16px">
-    <div style="color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Email</div>
-    <div style="color:var(--primary);font-weight:600;font-size:14px;overflow-wrap:anywhere">{% if shop.email %}<a href="mailto:{{ shop.email }}" style="color:inherit">{{ shop.email }}</a>{% else %}—{% endif %}</div>
-  </div>
-  <div style="background:var(--surface);border-radius:10px;padding:12px 16px">
-    <div style="color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Territory Code</div>
-    <div style="color:var(--primary);font-weight:600;font-size:14px;overflow-wrap:anywhere">{{ shop.territory|default:"—" }}</div>
-  </div>
-  <div style="background:var(--surface);border-radius:10px;padding:12px 16px">
-    <div style="color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Date Added</div>
-    <div style="color:var(--primary);font-weight:600;font-size:14px;overflow-wrap:anywhere">{{ shop.created|default:"—" }}</div>
+</section>
+
+<nav class="cp-tabs" aria-label="Sections of this profile">
+  <a href="#overview" class="on">{% ui_icon "info" 15 %} Overview</a>
+  {% if see_sales %}<a href="#sales">{% ui_icon "chart" 15 %} Sales{% if sales %} <span class="n">{{ sales|length }}</span>{% endif %}</a>
+  <a href="#products">{% ui_icon "box" 15 %} Products{% if products %} <span class="n">{{ products|length }}</span>{% endif %}</a>{% endif %}
+  {% if access.fe_ordering %}<a href="#orders">{% ui_icon "cart" 15 %} FE orders{% if fe_orders %} <span class="n">{{ fe_orders|length }}</span>{% endif %}</a>{% endif %}
+  <a href="#photos">{% ui_icon "image" 15 %} Photos{% with cnt=shop.photos.count %}{% if cnt %} <span class="n">{{ cnt }}</span>{% endif %}{% endwith %}</a>
+</nav>
+
+<!-- Overview: general information, contact, location and programmes -->
+<div id="overview" class="cp-sec grid-2" style="margin-bottom:18px">
+  <section class="panel">
+    <div class="panel-h"><h2 class="panel-t">{% ui_icon "user" %} General &amp; Contact</h2></div>
+    <div class="panel-b">
+      <div class="info-grid">
+        <div class="info"><div class="info-l">Customer Code</div><div class="info-v">{{ shop.customer_code|default:"—" }}</div></div>
+        <div class="info"><div class="info-l">Customer Type</div><div class="info-v">{{ shop.customer_type|default:"—" }}</div></div>
+        <div class="info"><div class="info-l">Contact Person</div><div class="info-v">{{ shop.contact_person|default:"—" }}</div></div>
+        <div class="info"><div class="info-l">Phone Number</div><div class="info-v">{% if shop.phone and shop.phone != "n/a" %}<a href="tel:{{ shop.phone }}">{{ shop.phone }}</a>{% else %}—{% endif %}</div></div>
+        <div class="info"><div class="info-l">Email</div><div class="info-v">{% if shop.email %}<a href="mailto:{{ shop.email }}">{{ shop.email }}</a>{% else %}—{% endif %}</div></div>
+        <div class="info"><div class="info-l">Date Added</div><div class="info-v">{{ shop.created|default:"—" }}</div></div>
+      </div>
+    </div>
+  </section>
+  <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+    <section class="panel">
+      <div class="panel-h"><h2 class="panel-t">{% ui_icon "pin" %} Location</h2></div>
+      <div class="panel-b">
+        <div class="info-grid">
+          <div class="info"><div class="info-l">Address / Village</div><div class="info-v">{% if shop.address and shop.address != "n/a" %}{{ shop.address }}{% else %}—{% endif %}</div></div>
+          <div class="info"><div class="info-l">Territory Code</div><div class="info-v">{{ shop.territory|default:"—" }}</div></div>
+          <div class="info"><div class="info-l">Island</div><div class="info-v">{{ shop.island }}</div></div>
+          <div class="info"><div class="info-l">On the Atlas</div><div class="info-v">{% if location == 'manual' %}Pinned by hand{% elif location == 'village' %}At its village centre{% else %}Not on the map yet{% endif %}</div></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-h"><h2 class="panel-t">{% ui_icon "star" %} Programmes</h2></div>
+      <div class="panel-b" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <div class="prog {% if shop.tip_top %}on{% else %}off{% endif %}"><span class="tick">{% if shop.tip_top %}{% ui_icon "check" 16 %}{% else %}{% ui_icon "x" 15 %}{% endif %}</span><div><b>Tip Top</b><span>{% if shop.tip_top %}Partner{% else %}Not enrolled{% endif %}</span></div></div>
+        <div class="prog {% if shop.taula_fridge %}on{% else %}off{% endif %}"><span class="tick">{% if shop.taula_fridge %}{% ui_icon "check" 16 %}{% else %}{% ui_icon "x" 15 %}{% endif %}</span><div><b>Taula Fridge</b><span>{% if shop.taula_fridge %}Has a fridge{% else %}Not enrolled{% endif %}</span></div></div>
+        <div class="prog {% if shop.talofa_voucher %}on{% else %}off{% endif %}"><span class="tick">{% if shop.talofa_voucher %}{% ui_icon "check" 16 %}{% else %}{% ui_icon "x" 15 %}{% endif %}</span><div><b>Talofa Voucher</b><span>{% if shop.talofa_voucher %}Accepts vouchers{% else %}Not enrolled{% endif %}</span></div></div>
+        <div class="prog {% if shop.faakau_com %}on{% else %}off{% endif %}"><span class="tick">{% if shop.faakau_com %}{% ui_icon "check" 16 %}{% else %}{% ui_icon "x" 15 %}{% endif %}</span><div><b>Faakau.com</b><span>{% if shop.faakau_com %}Listed{% else %}Not enrolled{% endif %}</span></div></div>
+      </div>
+    </section>
   </div>
 </div>
 
 <!-- Monthly sales -->
 {% if see_sales %}
-<div style="border-top:1px solid var(--border);padding-top:24px;margin-bottom:28px">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px;flex-wrap:wrap">
-    <span style="font-weight:700;font-size:16px;color:var(--primary)">Monthly Sales</span>
-    {% if access.bulk_import %}<a href="{% url 'import_monthly_sales' %}" class="btn-sms btn-accent-custom sm">⬆ Upload Monthly Sales</a>{% endif %}
+<section id="sales" class="cp-sec panel">
+  <div class="panel-h">
+    <div><h2 class="panel-t">{% ui_icon "chart" %} Monthly Sales</h2><div class="panel-s">Monthly totals from the Monthly Sales upload, in WST</div></div>
+    {% if access.bulk_import %}<a href="{% url 'import_monthly_sales' %}" class="btn-sms btn-accent-custom sm">{% ui_icon "upload" 14 %} Upload Monthly Sales</a>{% endif %}
   </div>
-
+  <div class="panel-b">
   {% if sales %}
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px">
-    <div class="stat-card">
-      <div class="stat-label">{{ this_year }} So Far</div>
-      <div class="stat-value" style="color:var(--success)">WST {{ year_total|floatformat:"2g" }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Last 12 Months Recorded</div>
-      <div class="stat-value" style="color:var(--info)">WST {{ last_12_total|floatformat:"2g" }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Latest Month</div>
-      <div class="stat-value" style="color:var(--primary)">{{ sales.0.month|date:"M Y" }}</div>
-      <div class="stat-sub">WST {{ sales.0.sales|floatformat:"2g" }}</div>
-    </div>
+  <div class="mini-stats" style="margin-bottom:16px">
+    <div class="mini"><div class="mini-l">{{ this_year }} so far</div><div class="mini-v pos">WST {{ year_total|floatformat:"2g" }}</div></div>
+    <div class="mini"><div class="mini-l">Last 12 months recorded</div><div class="mini-v">WST {{ last_12_total|floatformat:"2g" }}</div></div>
+    <div class="mini"><div class="mini-l">Latest month · {{ sales.0.month|date:"M Y" }}</div><div class="mini-v">WST {{ sales.0.sales|floatformat:"2g" }}</div></div>
   </div>
-  <div style="display:grid;grid-template-columns:3fr 2fr;gap:20px" class="sales-split">
-    <div class="sms-card" style="padding:18px"><canvas id="salesChart" height="130"></canvas></div>
-    <div class="sms-card" style="max-height:320px;overflow-y:auto">
+  <div style="display:grid;grid-template-columns:3fr 2fr;gap:18px" class="sales-split">
+    <div class="chart-box" style="height:260px"><canvas id="salesChart" role="img" aria-label="This client's monthly sales"></canvas></div>
+    <div class="sms-card" style="max-height:300px;overflow-y:auto;box-shadow:none">
       <table class="sms-table">
         <thead><tr><th>Month</th><th style="text-align:right">Sales (WST)</th></tr></thead>
         <tbody>
           {% for r in sales %}
-          <tr><td>{{ r.month|date:"F Y" }}</td><td style="text-align:right;font-weight:600;font-variant-numeric:tabular-nums">{{ r.sales|floatformat:"2g" }}</td></tr>
+          <tr><td>{{ r.month|date:"F Y" }}</td><td style="text-align:right;font-weight:600">{{ r.sales|floatformat:"2g" }}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
-  <style>@media (max-width: 900px) { .sales-split { grid-template-columns:1fr !important; } }</style>
   {% else %}
-  <div style="text-align:center;padding:36px 20px;background:var(--surface);border-radius:12px;border:2px dashed var(--border)">
-    <div style="font-size:32px;margin-bottom:8px">📊</div>
-    <div style="font-weight:700;font-size:14px;color:var(--primary);margin-bottom:6px">No sales recorded yet</div>
-    <div style="color:var(--muted);font-size:13px">
-      {% if shop.customer_code %}Monthly totals appear here after they’re uploaded for code {{ shop.customer_code }}.
-      {% else %}This client needs a Customer Code before sales can be uploaded for it.{% endif %}
-    </div>
+  <div class="empty">{% ui_icon "chart" 30 %}<b style="color:var(--ink)">No sales recorded yet</b><br>
+    {% if shop.customer_code %}Monthly totals appear here after they’re uploaded for code {{ shop.customer_code }}.
+    {% else %}This client needs a Customer Code before sales can be uploaded for it.{% endif %}
   </div>
   {% endif %}
-</div>
+  </div>
+</section>
+
+<section id="products" class="cp-sec panel">
+  <div class="panel-h"><div><h2 class="panel-t">{% ui_icon "box" %} Products Purchased</h2><div class="panel-s">{% if products %}Top products over {{ product_months }} month{{ product_months|pluralize }} of the Customer Product Sales upload{% else %}From the Customer Product Sales upload{% endif %}</div></div></div>
+  <div class="panel-b" {% if products %}style="padding-top:8px"{% endif %}>
+    {% if products %}
+    <table class="sms-table">
+      <thead><tr><th>#</th><th>Product</th><th>Code</th><th>Last bought</th><th style="text-align:right">Sales (WST)</th></tr></thead>
+      <tbody>
+        {% for p in products %}
+        <tr><td style="color:var(--sub)">{{ forloop.counter }}</td><td style="font-weight:600">{{ p.name }}</td><td style="color:var(--sub)">{{ p.product_code }}</td><td>{{ p.last|date:"M Y" }}</td><td style="text-align:right;font-weight:600">{{ p.total|floatformat:"2g" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">{% ui_icon "box" 30 %}No product purchases uploaded for this client yet.</div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if access.fe_ordering %}
+<section id="orders" class="cp-sec panel">
+  <div class="panel-h">
+    <div><h2 class="panel-t">{% ui_icon "cart" %} FE Orders</h2><div class="panel-s">The latest orders field executives placed for this client</div></div>
+    <a class="panel-link" href="{% url 'fe_order_list' %}?q={{ shop.name|urlencode }}">All orders {% ui_icon "arrow" 14 %}</a>
+  </div>
+  <div class="panel-b">
+    {% for o in fe_orders %}
+    <a href="{% url 'fe_order_detail' o.pk %}" class="row-item">
+      <div style="min-width:0"><div class="row-title">{{ o.number }}</div><div class="row-meta">{{ o.created_at|date:"j M Y, H:i" }} · {{ o.item_count }} unit{{ o.item_count|pluralize }} · {{ o.placed_by.get_full_name|default:o.placed_by.username }}</div></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-shrink:0">{% if o.total %}<b class="tabular" style="font-size:13px">WST {{ o.total|floatformat:"2g" }}</b>{% endif %}
+        <span class="badge-custom badge-dot {% if o.status == 'Pending' %}badge-amber{% elif o.status == 'Confirmed' %}badge-blue{% elif o.status == 'Delivered' %}badge-green{% else %}badge-gray{% endif %}">{{ o.status }}</span></div>
+    </a>
+    {% empty %}
+    <div class="empty">{% ui_icon "cart" 30 %}No FE orders for this client yet.</div>
+    {% endfor %}
+  </div>
+</section>
 {% endif %}
 
 <!-- Photos -->
-<div style="border-top:1px solid var(--border);padding-top:24px">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-    <div style="display:flex;align-items:center;gap:10px">
-      <span style="font-weight:700;font-size:16px;color:var(--primary)">Photos</span>
-      {% with cnt=shop.photos.count %}{% if cnt %}
-      <span style="background:var(--primary);color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px">{{ cnt }}</span>
-      {% endif %}{% endwith %}
-    </div>
-    <a href="{% url 'edit_shop' shop.id %}" class="btn-sms btn-outline-custom sm">✏ Edit Client &amp; Photos</a>
+<section id="photos" class="cp-sec panel">
+  <div class="panel-h">
+    <div><h2 class="panel-t">{% ui_icon "image" %} Photos</h2><div class="panel-s">Licences, storefronts, coolers and more, grouped by label</div></div>
+    {% if access.edit_clients %}<a href="{% url 'edit_shop' shop.id %}" class="btn-sms btn-outline-custom sm">✏ Edit Client &amp; Photos</a>{% endif %}
   </div>
-
+  <div class="panel-b">
   {% if not shop.photos.exists %}
-  <div style="text-align:center;padding:44px 20px;background:var(--surface);border-radius:14px;border:2px dashed var(--border)">
-    <div style="font-size:40px;margin-bottom:10px">📷</div>
-    <div style="font-weight:700;font-size:15px;color:var(--primary);margin-bottom:6px">No photos yet</div>
-    <div style="color:var(--muted);font-size:13px;margin-bottom:18px">Edit this client to upload photos — business licenses, storefronts, coolers and more.</div>
-    <a href="{% url 'edit_shop' shop.id %}" class="btn-sms btn-primary-custom sm">+ Add Photos</a>
+  <div class="empty">{% ui_icon "image" 34 %}<b style="color:var(--ink)">No photos yet</b><br>
+    {% if access.edit_clients %}
+    Edit this client to upload photos — business licenses, storefronts, coolers and more.<br>
+    <a href="{% url 'edit_shop' shop.id %}" class="btn-sms btn-primary-custom sm" style="margin-top:14px">+ Add Photos</a>
+    {% else %}
+    A Manager can add photos to this client.
+    {% endif %}
   </div>
   {% else %}
     {% for label, group_photos in photo_groups.items %}
-    <div style="margin-bottom:24px">
+    <div style="margin-bottom:22px">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-        <div style="background:{% if label == 'Unlabelled' %}var(--surface){% else %}#EFF6FF{% endif %};color:{% if label == 'Unlabelled' %}var(--muted){% else %}var(--info){% endif %};font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px">
-          {% if label == 'Unlabelled' %}📄 No label{% else %}🏷 {{ label }}{% endif %}
-        </div>
-        <div style="flex:1;height:1px;background:var(--border)"></div>
-        <span style="color:var(--muted);font-size:12px">{{ group_photos|length }} photo{{ group_photos|length|pluralize }}</span>
+        <span class="badge-custom {% if label == 'Unlabelled' %}badge-gray{% else %}badge-blue{% endif %}">{% if label == 'Unlabelled' %}No label{% else %}🏷 {{ label }}{% endif %}</span>
+        <div style="flex:1;height:1px;background:var(--line)"></div>
+        <span style="color:var(--sub);font-size:12px">{{ group_photos|length }} photo{{ group_photos|length|pluralize }}</span>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
         {% for photo in group_photos %}
-        <div onclick="lbOpen(shopPhotos, {{ forloop.parentloop.counter0 }}{{ forloop.counter0 }})"
-             style="border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid var(--border);position:relative;background:#000;aspect-ratio:4/3">
-          <img src="{{ photo.image.url }}" alt="{{ photo.note }}" style="width:100%;height:100%;object-fit:cover;transition:transform .3s"
-               onmouseenter="this.style.transform='scale(1.05)'" onmouseleave="this.style.transform='scale(1)'">
-          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.4) 0%,transparent 55%)"></div>
-          <div style="position:absolute;bottom:7px;right:9px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px">View</div>
-        </div>
+        <button type="button" class="photo-tile" data-photo="{{ photo.pk }}" aria-label="View photo{% if photo.note %}: {{ photo.note }}{% endif %}">
+          <img src="{{ photo.image.url }}" alt="{{ photo.note }}" loading="lazy"><span>View</span>
+        </button>
         {% endfor %}
       </div>
     </div>
     {% endfor %}
   {% endif %}
-</div>
+  </div>
+</section>
 
 <div style="margin-top:20px">
   <a href="{% url 'shop_list' %}" class="btn-sms btn-outline-custom">← Back to Clients</a>
@@ -153,24 +229,43 @@
 
 {% block extra_js %}
 {% if sales %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% include 'shops/_chartjs.html' %}
 <script>
 (function () {
   var data = {{ chart_data|safe }};
   new Chart(document.getElementById('salesChart'), {
     type: 'bar',
     data: { labels: data.map(function (d) { return d.label; }),
-            datasets: [{ data: data.map(function (d) { return d.value; }), backgroundColor: '#0EA5E9', borderRadius: 4 }] },
-    options: { plugins: { legend: { display: false },
-                          tooltip: { callbacks: { label: function (c) { return 'WST ' + c.parsed.y.toLocaleString(undefined, {minimumFractionDigits: 2}); } } } },
-               scales: { y: { beginAtZero: true } } }
+            datasets: [{ data: data.map(function (d) { return d.value; }), backgroundColor: function (c) { return SMS.fade(c, '#2457A7', .95, .5); }, hoverBackgroundColor: '#14243A', maxBarThickness: 36 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false },
+                          tooltip: { callbacks: { label: function (c) { return ' WST ' + c.parsed.y.toLocaleString(undefined, {minimumFractionDigits: 2}); } } } },
+               scales: { y: { beginAtZero: true, ticks: { callback: SMS.short } }, x: { grid: { display: false } } } }
   });
 })();
 </script>
 {% endif %}
 <script>
+// Photos in the order they appear on the page, so each one opens itself in the lightbox
 var shopPhotos = [
-  {% for p in shop.photos.all %}{"url":"{{ p.image.url }}","note":"{{ p.note|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}
+  {% for p in photo_list %}{"id":{{ p.pk }},"url":"{{ p.image.url|escapejs }}","note":"{{ p.note|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}
 ];
+document.querySelectorAll('.photo-tile').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var id = +b.getAttribute('data-photo');
+    lbOpen(shopPhotos, Math.max(0, shopPhotos.findIndex(function (p) { return p.id === id; })));
+  });
+});
+// Highlight the section in view
+(function () {
+  var tabs = document.querySelectorAll('.cp-tabs a'), secs = document.querySelectorAll('.cp-sec'), ticking = false;
+  function mark() {
+    ticking = false;
+    var current = secs[0];
+    secs.forEach(function (s) { if (s.getBoundingClientRect().top <= 160) current = s; });
+    tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('href') === '#' + current.id); });
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+})();
 </script>
 {% endblock %}

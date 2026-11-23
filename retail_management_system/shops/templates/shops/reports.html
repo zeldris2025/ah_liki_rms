@@ -1,13 +1,22 @@
 {% extends 'shops/base.html' %}
+{% load sms_ui %}
+{% block title %}Reports &amp; Downloads — Ah Liki SMS{% endblock %}
 {% block content %}
 <style>
-  .rep-section { color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; margin:26px 0 12px; }
+  .rep-section { color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.12em; margin:28px 0 12px; scroll-margin-top:84px;
+                 display:flex; align-items:center; gap:10px; }
+  .rep-section::after { content:''; flex:1; height:1px; background:var(--line); }
+  .rep-nav { display:flex; gap:8px; flex-wrap:wrap; margin:-6px 0 6px; }
+  .rep-card { transition:transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s; }
+  .rep-card:hover { transform:translateY(-2px); box-shadow:var(--sh-3); border-color:rgba(36,87,167,.25); }
+  .rep-links { display:grid; gap:8px; margin-top:auto; }
+  .rep-note { margin-top:22px; }
   .rep-section:first-of-type { margin-top:0; }
   .rep-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:18px; }
   .rep-card { padding:22px; display:flex; flex-direction:column; }
   .rep-card form { display:flex; flex-direction:column; flex:1; }
   .rep-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
-  .rep-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+  .rep-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; color:var(--navy); }
   .rep-title { font-weight:700; color:var(--primary); font-size:15px; }
   .rep-meta { color:var(--muted); font-size:12px; }
   .rep-desc { color:var(--text-secondary); font-size:13px; margin:0 0 14px; line-height:1.5; }
@@ -23,20 +32,28 @@
 
 <div class="page-header">
   <div>
+    <div class="eyebrow">Reporting centre</div>
     <h2 class="page-title">Reports &amp; Downloads</h2>
     <p class="page-sub">Download filtered data as CSV files that open in Excel</p>
   </div>
 </div>
+<nav class="rep-nav" aria-label="Report categories">
+  <a class="chip" href="#r-clients">{% ui_icon "store" 14 %} Clients &amp; Sales</a>
+  <a class="chip" href="#r-products">{% ui_icon "trend" 14 %} Product Sales &amp; Quantities</a>
+  <a class="chip" href="#r-fe">{% ui_icon "cart" 14 %} FE Orders</a>
+  <a class="chip" href="#r-marketing">{% ui_icon "megaphone" 14 %} Marketing</a>
+  {% if perms.career_connect.manage_vacancies %}<a class="chip" href="#r-hr">{% ui_icon "people" 14 %} HR</a>{% endif %}
+</nav>
 
 <!-- ── Clients & sales ─────────────────────────────────────────────── -->
-<div class="rep-section">Clients &amp; Sales</div>
+<div class="rep-section" id="r-clients">Clients &amp; Sales</div>
 <div class="rep-grid">
 
   <div class="sms-card rep-card">
     <div class="rep-head"><div class="rep-icon" style="background:#EFF6FF">🏪</div>
       <div><div class="rep-title">All Clients</div><div class="rep-meta">{{ client_count }} clients</div></div></div>
     <p class="rep-desc">Customer code, name, type, contact, address, island, phone, territory and email.</p>
-    <form method="GET" action="{% url 'download_report' %}">
+    <form method="GET" action="{% url 'download_report' %}" data-download>
       <input type="hidden" name="type" value="shops">
       <div class="form-group"><label class="sms-label">Customer Type</label>
         <select name="customer_type" class="sms-input">
@@ -58,7 +75,7 @@
     <div class="rep-head"><div class="rep-icon" style="background:#DCFCE7">💰</div>
       <div><div class="rep-title">Monthly Sales</div>
         <div class="rep-meta">{{ sales_rows }} records{% if latest_month %} · latest {{ latest_month|date:"M Y" }}{% endif %}</div></div></div>
-    <form method="GET" action="{% url 'download_report' %}">
+    <form method="GET" action="{% url 'download_report' %}" data-download>
       <input type="hidden" name="type" value="monthly_sales">
       <div class="rep-row">
         <div class="form-group"><label class="sms-label">Year</label>
@@ -93,7 +110,7 @@
     <div class="rep-head"><div class="rep-icon" style="background:#EDE9FE">🎯</div>
       <div><div class="rep-title">Corporate Sales vs Target</div><div class="rep-meta">Grace, Ruth, Judane &amp; Ivan</div></div></div>
     <p class="rep-desc">Each month’s actual sales, target, variance and % of target, with a yearly total per person.</p>
-    <form method="GET" action="{% url 'download_report' %}">
+    <form method="GET" action="{% url 'download_report' %}" data-download>
       <input type="hidden" name="type" value="corporate">
       <div class="rep-row">
         <div class="form-group"><label class="sms-label">Year</label>
@@ -106,14 +123,41 @@
   </div>
 </div>
 
+<!-- ── Product sales and quantities: the exports on their own pages, which follow those pages' filters ── -->
+<div class="rep-section" id="r-products">Product Sales &amp; Quantities</div>
+<div class="rep-grid">
+  <div class="sms-card rep-card">
+    <div class="rep-head"><div class="rep-icon" style="background:var(--blue-soft)">{% ui_icon "trend" 22 %}</div>
+      <div><div class="rep-title">Product Sales</div><div class="rep-meta">Value by product and month</div></div></div>
+    <p class="rep-desc">The whole Product Sales report as an Excel workbook, or its table as CSV. To filter by date, product or group, set the filters on the Product Sales page and download from there.</p>
+    <div class="rep-links">
+      <a href="{% url 'product_sales_export' %}" class="btn-sms btn-primary-custom rep-go" data-download>{% ui_icon "download" 15 %} Excel workbook</a>
+      <a href="{% url 'product_sales_export' %}?format=csv" class="btn-sms btn-outline-custom rep-go" data-download>{% ui_icon "download" 15 %} Table as CSV</a>
+      <a href="{% url 'product_sales' %}" class="btn-sms btn-outline-custom rep-go">Open Product Sales →</a>
+    </div>
+  </div>
+  {% if access.aj %}
+  <div class="sms-card rep-card">
+    <div class="rep-head"><div class="rep-icon" style="background:var(--teal-soft)">{% ui_icon "box" 22 %}</div>
+      <div><div class="rep-title">Product QTY Sales</div><div class="rep-meta">Units, this year against a comparison year</div></div></div>
+    <p class="rep-desc">Every product’s quantity this year next to the comparison year. The download follows the year, period and group picked on the Product QTY page.</p>
+    <div class="rep-links">
+      <a href="{% url 'aj_product_qty' %}?export=1" class="btn-sms btn-primary-custom rep-go" data-download>{% ui_icon "download" 15 %} Products as CSV</a>
+      <a href="{% url 'aj_analytics' %}?export=monthly" class="btn-sms btn-outline-custom rep-go" data-download>{% ui_icon "download" 15 %} Month by month as CSV</a>
+      <a href="{% url 'aj_product_qty' %}" class="btn-sms btn-outline-custom rep-go">Open Product QTY →</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
 <!-- ── FE orders & products ────────────────────────────────────────── -->
-<div class="rep-section">FE Orders &amp; Products</div>
+<div class="rep-section" id="r-fe">FE Orders &amp; Products</div>
 <div class="rep-grid">
   <div class="sms-card rep-card">
     <div class="rep-head"><div class="rep-icon" style="background:#FEF3C7">🛒</div>
       <div><div class="rep-title">FE Order Sales</div><div class="rep-meta">{{ order_count }} orders</div></div></div>
     <p class="rep-desc">One row per product line: date, order no, status, shop, product, quantity and price.</p>
-    <form method="GET" action="{% url 'sales_export' %}">
+    <form method="GET" action="{% url 'sales_export' %}" data-download>
       <div class="rep-row">
         <div class="form-group"><label class="sms-label">From</label><input type="date" name="from" value="{{ today|date:'Y-m-d' }}" class="sms-input"></div>
         <div class="form-group"><label class="sms-label">To</label><input type="date" name="to" value="{{ today|date:'Y-m-d' }}" class="sms-input"></div>
@@ -131,13 +175,13 @@
 </div>
 
 <!-- ── Marketing ───────────────────────────────────────────────────── -->
-<div class="rep-section">Marketing</div>
+<div class="rep-section" id="r-marketing">Marketing</div>
 <div class="rep-grid">
   <div class="sms-card rep-card">
     <div class="rep-head"><div class="rep-icon" style="background:#FCE7F3">🏷️</div>
       <div><div class="rep-title">Promotions</div><div class="rep-meta">{{ promotion_count }} promotions</div></div></div>
     <p class="rep-desc">Name, company, details, prizes, dates and status.</p>
-    <form method="GET" action="{% url 'download_report' %}">
+    <form method="GET" action="{% url 'download_report' %}" data-download>
       <input type="hidden" name="type" value="promotions">
       <div class="rep-row">
         <div class="form-group"><label class="sms-label">Company</label>
@@ -152,7 +196,7 @@
   <div class="sms-card rep-card">
     <div class="rep-head"><div class="rep-icon" style="background:#FEF3C7">🤝</div>
       <div><div class="rep-title">Sponsorships</div><div class="rep-meta">{{ sponsorship_count }} sponsorships</div></div></div>
-    <form method="GET" action="{% url 'download_report' %}">
+    <form method="GET" action="{% url 'download_report' %}" data-download>
       <input type="hidden" name="type" value="sponsorships">
       <div class="form-group"><label class="sms-label">Status</label>
         <select name="status" class="sms-input"><option value="">All</option><option>Active</option><option>Pending</option><option>Expired</option></select></div>
@@ -174,7 +218,7 @@
   <div class="sms-card rep-card">
     <div class="rep-head"><div class="rep-icon" style="background:#F1F5F9">🏨</div>
       <div><div class="rep-title">HORECA Businesses (old list)</div><div class="rep-meta">{{ businesses }} businesses</div></div></div>
-    <form method="GET" action="{% url 'download_report' %}">
+    <form method="GET" action="{% url 'download_report' %}" data-download>
       <input type="hidden" name="type" value="horecca">
       <div class="rep-row">
         <div class="form-group"><label class="sms-label">Island</label>
@@ -186,4 +230,22 @@
     </form>
   </div>
 </div>
+
+{% if perms.career_connect.manage_vacancies %}
+<!-- ── HR: only for those who may open the HR pages ──────────────────── -->
+<div class="rep-section" id="r-hr">HR</div>
+<div class="rep-grid">
+  <div class="sms-card rep-card">
+    <div class="rep-head"><div class="rep-icon" style="background:var(--gold-soft)">{% ui_icon "people" 22 %}</div>
+      <div><div class="rep-title">Employees</div><div class="rep-meta">The HR employee list</div></div></div>
+    <p class="rep-desc">Every employee on the HR Employees page, as a CSV file. Filter by company or status on that page first to download part of the list.</p>
+    <div class="rep-links">
+      <a href="{% url 'hr_employees_export' %}" class="btn-sms btn-primary-custom rep-go" data-download>{% ui_icon "download" 15 %} Download Employees</a>
+      <a href="{% url 'hr_employees' %}" class="btn-sms btn-outline-custom rep-go">Open Employees →</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<p class="note rep-note">{% ui_icon "info" 14 %}<span>Every download is a CSV (or, for Product Sales, an Excel workbook) built from the records in the system when you click. The file formats haven’t changed, so files can still be uploaded back where a page offers that.</span></p>
 {% endblock %}

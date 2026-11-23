@@ -4,36 +4,40 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ah Liki Atlas</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/markercluster/MarkerCluster.css' %}">
   <style>
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+                 src: url('{% static 'vendor/fonts/inter-latin-wght-normal.woff2' %}') format('woff2'); }
     :root {
-      --primary:  #0F172A;
-      --primary2: #1E293B;
-      --accent:   #0EA5E9;
-      --surface:  #F8FAFC;
+      --primary:  #14243A;
+      --primary2: #1C3352;
+      --accent:   #2457A7;
+      --gold:     #C8A45D;
+      --surface:  #F4F6FA;
       --card:     #FFFFFF;
-      --muted:    #6B7280;
-      --border:   #E2E8F0;
-      --danger:   #DC2626;
+      --muted:    #64748B;
+      --border:   #E3E8F0;
+      --danger:   #C9372C;
       --panel-w:  290px;
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #1F2937; background: var(--surface); overflow: hidden; }
+    body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; color: #1F2937; background: var(--surface); overflow: hidden; }
     #map { position: fixed; inset: 0; background: #AAD3DF; }
     #map.placing { cursor: crosshair; }
 
     /* ── Territory panel ── */
     .panel {
       position: fixed; top: 0; left: 0; bottom: 0; width: var(--panel-w); z-index: 1000;
-      background: var(--primary); color: #fff; display: flex; flex-direction: column;
+      background: radial-gradient(120% 50% at 0% 0%, rgba(58,111,196,.25) 0%, transparent 60%), linear-gradient(180deg, #14243A 0%, #0D1828 100%);
+      color: #fff; display: flex; flex-direction: column;
       box-shadow: 4px 0 24px rgba(15,23,42,.25);
     }
     .panel-head { padding: 18px 18px 14px; border-bottom: 1px solid rgba(255,255,255,.1); }
     .back { color: rgba(255,255,255,.65); font-size: 12px; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
     .back:hover { color: #fff; }
-    .panel-label { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin: 14px 0 3px; }
+    .panel-label { color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin: 14px 0 3px; }
     .panel-title { font-size: 17px; font-weight: 700; line-height: 1.25; }
     .panel-stat { color: rgba(255,255,255,.6); font-size: 12px; margin-top: 6px; }
     .panel-body { flex: 1; overflow-y: auto; padding: 12px 10px 16px; }
@@ -139,6 +143,20 @@
     .cl-item .vl { color: var(--muted); font-size: 11px; white-space: nowrap; }
     .leaflet-control-layers, .leaflet-bar { border-radius: 10px !important; }
 
+    .type-select { width: calc(100% - 8px); margin: 0 4px 6px; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14);
+                   border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 12px; }
+    .type-select option { color: #14243A; }
+    .island-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .island-stats div { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); border-radius: 9px; padding: 7px 9px; }
+    .island-stats b { display: block; font-size: 16px; color: #fff; }
+    .island-stats span { font-size: 10px; color: rgba(255,255,255,.5); text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+    .pp-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 4px; }
+    .pp-photos img { width: 100%; height: 48px; object-fit: cover; border-radius: 6px; display: block; }
+    .pp-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+    .pp-meta span { font-size: 10.5px; font-weight: 700; background: #EEF1F6; color: #3B4B66; border-radius: 6px; padding: 2px 7px; }
+    .pp-meta span.code { background: #E8EFFA; color: #1C4485; }
+    .offline { position: fixed; left: calc(var(--panel-w) + 16px); bottom: 16px; z-index: 1000; max-width: 360px; background: #FBF1DE; color: #8A5A12;
+               border: 1px solid #EED9AF; border-radius: 12px; padding: 10px 14px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(15,23,42,.15); display: none; }
     .panel-toggle { display: none; }
     .leaflet-top.leaflet-right { top: 58px; }   /* room for the notification bell */
     @media (max-width: 760px) {
@@ -164,6 +182,7 @@
     <div class="panel-label">Retail &amp; Supermarkets</div>
     <div class="panel-title">Ah Liki Atlas</div>
     <div class="panel-stat" id="panel-stat"></div>
+    <div class="island-stats" id="island-stats"></div>
   </div>
   <div class="panel-body">
     <div class="section-label">Jump to island</div>
@@ -172,6 +191,8 @@
       <button data-island="upolu">Upolu</button>
       <button data-island="savaii">Savaii</button>
     </div>
+    {% if atlas_data.details %}<div class="section-label"><label for="type-filter">Customer type</label></div>
+    <select class="type-select" id="type-filter"><option value="__all__">All customer types</option></select>{% endif %}
     <div class="section-label">Sales Territories</div>
     <div id="territories"></div>
     <div id="companies-section" style="display:none">
@@ -189,18 +210,21 @@
 <div class="search">
   <div class="search-box">
     <span style="font-size:15px">🔍</span>
-    <input id="search" type="text" placeholder="Search clients by name, village or contact…" autocomplete="off">
+    <input id="search" type="text" placeholder="Search by client, village, territory, island{% if atlas_data.details %}, type or code{% endif %}…" autocomplete="off" aria-label="Search clients">
     <span class="scope" id="search-scope" style="display:none"></span>
     <button class="clear" id="search-clear" title="Clear">×</button>
   </div>
   <div class="results" id="results"></div>
 </div>
 
+<div class="offline" id="offline" role="status">Map tiles can’t load right now (no internet connection?). Client pins, search and the lists still work.</div>
+
 <div class="banner" id="banner"><span id="banner-text"></span><button class="here" id="banner-here" style="display:none">🎯 Use my location</button><button id="banner-btn">Cancel</button></div>
 
 {{ atlas_data|json_script:"atlas-data" }}
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'vendor/markercluster/leaflet.markercluster.js' %}"></script>
+<script src="{% static 'vendor/leaflet-heat/leaflet-heat.js' %}"></script>
 <script>
 (function () {
   var DATA = JSON.parse(document.getElementById('atlas-data').textContent);
@@ -215,7 +239,7 @@
     colorOf[t] = t === 'Unassigned' ? UNASSIGNED_COLOR : PALETTE[i % PALETTE.length];
   });
 
-  var state = { territory: ALL, placing: null, pickForHere: false };
+  var state = { territory: ALL, type: ALL, placing: null, pickForHere: false };
   var shopsById = {};
   DATA.shops.forEach(function (s) { shopsById[s.id] = s; });
 
@@ -238,8 +262,20 @@
   });
   // Our companies' own sites sit on their own layer, above the clients, and can be switched off
   var companyLayer = L.layerGroup().addTo(map);
-  L.control.layers({ 'Streets': streets, 'Satellite': satellite },
-                   DATA.companies.length ? { 'Our companies': companyLayer } : null, { position: 'topright' }).addTo(map);
+  // Client density: a heat layer drawn from the same positions as the pins (a hand-placed pin, otherwise the village
+  // centre), so it shows where clients cluster, never a made-up location
+  var heat = L.heatLayer ? L.heatLayer([], { radius: 22, blur: 18, maxZoom: 13, minOpacity: .25,
+    gradient: { .2: '#2457A7', .45: '#0F9D8A', .7: '#C8A45D', 1: '#C9372C' } }) : null;
+  var overlays = {};
+  if (DATA.companies.length) overlays['Our companies'] = companyLayer;
+  if (heat) overlays['Client density'] = heat;
+  L.control.layers({ 'Streets': streets, 'Satellite': satellite }, overlays, { position: 'topright' }).addTo(map);
+  // Tiles come from OpenStreetMap and Esri over the internet: say so if they fail, instead of showing a blank map
+  var tileErrors = 0;
+  [streets, satellite].forEach(function (layer) {
+    layer.on('tileerror', function () { if (++tileErrors === 4) document.getElementById('offline').style.display = 'block'; });
+    layer.on('tileload', function () { tileErrors = 0; document.getElementById('offline').style.display = 'none'; });
+  });
 
   function panelPadding() {
     var w = document.getElementById('panel').getBoundingClientRect().width;
@@ -284,15 +320,20 @@
     if (s.taula)   badges += '<span class="badge b-blue">Taula Fridge</span>';
     if (s.talofa)  badges += '<span class="badge b-accent">Talofa Voucher</span>';
     if (s.faakau)  badges += '<span class="badge b-amber">Faakau.com</span>';
+    var meta = DATA.details ? ((s.code ? '<span class="code">' + esc(s.code) + '</span>' : '') + (s.type ? '<span>' + esc(s.type) + '</span>' : '')) : '';
+    var photos = DATA.details && s.photos && s.photos.length ? '<div class="pp-photos">' + s.photos.map(function (p) {
+      return '<img src="' + esc(p.url) + '" alt="' + esc(p.note || s.name) + '" title="' + esc(p.note) + '" loading="lazy">';
+    }).join('') + '</div>' + (s.photo_count > s.photos.length ? '<div class="pp-note">+' + (s.photo_count - s.photos.length) + ' more on the client page</div>' : '') : '';
     return '<div class="pp-name">' + esc(s.name) + '</div>' +
+      (meta ? '<div class="pp-meta">' + meta + '</div>' : '') +
       '<div class="pp-sub"><span style="color:' + colorOf[s.territory] + ';font-weight:700">' + esc(s.territory) + '</span> · ' + esc(s.island) +
       (s.address ? ' · ' + esc(s.address) : '') + '</div>' +
       (s.owner ? '<div class="pp-row">👤 ' + esc(s.owner) + '</div>' : '') +
       (s.phone ? '<div class="pp-row">📞 ' + esc(s.phone) + '</div>' : '') +
-      (badges ? '<div class="pp-badges">' + badges + '</div>' : '') +
+      (badges ? '<div class="pp-badges">' + badges + '</div>' : '') + photos +
       (DATA.read_only ? '' : '<div class="pp-actions">' +
         '<a class="primary" href="' + DATA.order_url + '?shop=' + s.id + '">🛒 Place order</a>' +
-        (DATA.is_fe ? '' : '<a href="' + s.url + '">Open shop →</a>') +
+        (DATA.is_fe ? '' : '<a href="' + s.url + '">Client profile →</a>') +
         '<button data-act="here" data-id="' + s.id + '">🎯 Pin to my location</button>' +
         '<button data-act="move" data-id="' + s.id + '">📍 Move pin</button>' +
         (s.manual ? '<button data-act="reset" data-id="' + s.id + '">↺ Use village</button>' : '') +
@@ -309,12 +350,16 @@
   }
   DATA.shops.forEach(buildMarker);
 
-  function inTerritory(s) { return state.territory === ALL || s.territory === state.territory; }
+  // the territory picked in the panel, and (office levels) the customer type picked above it
+  function inTerritory(s) {
+    return (state.territory === ALL || s.territory === state.territory) && (state.type === ALL || (s.type || '') === state.type);
+  }
 
   function render(fit) {
     cluster.clearLayers();
     var visible = DATA.shops.filter(function (s) { return inTerritory(s) && markers[s.id]; });
     cluster.addLayers(visible.map(function (s) { return markers[s.id]; }));
+    if (heat) heat.setLatLngs(visible.map(function (s) { return [s.lat, s.lng, 1]; }));
     renderPanel();
     if (fit) {
       if (state.territory === ALL || !visible.length) fitSamoa();
@@ -331,6 +376,9 @@
       total++;
     });
     document.getElementById('panel-stat').textContent = totalMapped + ' of ' + total + ' shops on the map';
+    var isl = { Upolu: 0, Savaii: 0 };
+    DATA.shops.forEach(function (s) { if (inTerritory(s) && s.island in isl) isl[s.island]++; });
+    document.getElementById('island-stats').innerHTML = '<div><b>' + isl.Upolu + '</b><span>Upolu</span></div><div><b>' + isl.Savaii + '</b><span>Savaii</span></div>';
 
     var html = terrButton(ALL, 'All shops', '#0F172A', totalMapped, total);
     DATA.territories.forEach(function (t) {
@@ -397,7 +445,7 @@
     clearBtn.style.display = q ? 'block' : 'none';
     if (!q) { resultsEl.style.display = 'none'; hits = []; return; }
     hits = DATA.shops.filter(function (s) {
-      return inTerritory(s) && (s.name + ' ' + s.address + ' ' + s.owner).toLowerCase().indexOf(q) !== -1;
+      return inTerritory(s) && [s.name, s.address, s.owner, s.territory, s.island, s.type, s.code].join(' ').toLowerCase().indexOf(q) !== -1;
     });
     hits.sort(function (a, b) {   // names that start with the query first
       return (a.name.toLowerCase().indexOf(q) === 0 ? 0 : 1) - (b.name.toLowerCase().indexOf(q) === 0 ? 0 : 1);
@@ -742,6 +790,17 @@
       m.openPopup();
       if (window.innerWidth <= 760) document.getElementById('panel').classList.remove('open');
     });
+  }
+
+  // ── Customer type filter (office levels) ──────────────────────────────
+  var typeSel = document.getElementById('type-filter');
+  if (typeSel) {
+    var typeCounts = {};
+    DATA.shops.forEach(function (s) { if (s.type) typeCounts[s.type] = (typeCounts[s.type] || 0) + 1; });
+    Object.keys(typeCounts).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (t) {
+      var o = document.createElement('option'); o.value = t; o.textContent = t + ' (' + typeCounts[t] + ')'; typeSel.appendChild(o);
+    });
+    typeSel.addEventListener('change', function () { state.type = typeSel.value; map.closePopup(); render(true); runSearch(); });
   }
 
   render(true);

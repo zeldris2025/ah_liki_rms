@@ -3,7 +3,7 @@ from django.contrib import admin
 
 from .models import CompanyLocation, ShopLocation
 
-LEAFLET = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/'
+LEAFLET = 'vendor/leaflet/'   # served from shops/static (see vendor/VERSIONS.md)
 
 
 class MapPickerAdmin(admin.ModelAdmin):

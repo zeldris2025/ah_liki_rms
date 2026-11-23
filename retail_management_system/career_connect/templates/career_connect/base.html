@@ -8,9 +8,13 @@
   <meta name="description" content="Ah Liki Career Connect — {% t portal.tagline %}">
   <title>{% block title %}Ah Liki Career Connect{% endblock %}</title>
   <link rel="icon" href="{% static 'imgs/ahliki_logo.png' %}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+  <style>
+    @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 400; font-display: swap; src: url('{% static 'vendor/fonts/poppins-latin-400-normal.woff2' %}') format('woff2'); }
+    @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 500; font-display: swap; src: url('{% static 'vendor/fonts/poppins-latin-500-normal.woff2' %}') format('woff2'); }
+    @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap; src: url('{% static 'vendor/fonts/poppins-latin-600-normal.woff2' %}') format('woff2'); }
+    @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 700; font-display: swap; src: url('{% static 'vendor/fonts/poppins-latin-700-normal.woff2' %}') format('woff2'); }
+    @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 800; font-display: swap; src: url('{% static 'vendor/fonts/poppins-latin-800-normal.woff2' %}') format('woff2'); }
+  </style>
   {# Standalone page: nothing from the SMS layout, navigation or signed-in user is used here #}
   <style>
     :root {

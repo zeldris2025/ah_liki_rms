@@ -153,9 +153,13 @@
         <td>
           <div style="display:flex;gap:6px">
             <a href="{% url 'shop_detail' s.id %}" class="btn-sms btn-outline-custom sm">View</a>
+            {% if access.edit_clients %}
             <a href="{% url 'edit_shop' s.id %}"   class="btn-sms btn-outline-custom sm">Edit</a>
-            <a href="{% url 'delete_shop' s.id %}" class="btn-sms btn-danger-custom sm"
-               onclick="return confirm('Delete {{ s.name }}?')">Del</a>
+            <form method="post" action="{% url 'delete_shop' s.id %}" style="display:flex;margin:0"
+                  onsubmit="return confirm('Delete {{ s.name|escapejs }}?')">
+              {% csrf_token %}<button type="submit" class="btn-sms btn-danger-custom sm">Del</button>
+            </form>
+            {% endif %}
           </div>
         </td>
       </tr>

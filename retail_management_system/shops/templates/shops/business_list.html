@@ -49,11 +49,15 @@
       </div>
       <div style="color:var(--muted);font-size:12px;margin-bottom:2px">📍 {{ b.location|default:"—" }}</div>
       <div style="color:var(--muted);font-size:12px;margin-bottom:14px">🏝️ {{ b.island|default:"—" }}</div>
+      {% if access.edit_clients %}
       <div style="display:flex;gap:8px">
         <a href="{% url 'edit_business' b.id %}"   class="btn-sms btn-outline-custom sm">Edit</a>
-        <a href="{% url 'delete_business' b.id %}" class="btn-sms btn-danger-custom sm"
-           onclick="return confirm('Delete {{ b.name }}?')">Delete</a>
+        <form method="post" action="{% url 'delete_business' b.id %}" style="display:flex;margin:0"
+              onsubmit="return confirm('Delete {{ b.name|escapejs }}?')">
+          {% csrf_token %}<button type="submit" class="btn-sms btn-danger-custom sm">Delete</button>
+        </form>
       </div>
+      {% endif %}
     </div>
   </div>
   {% empty %}

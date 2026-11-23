@@ -1,7 +1,7 @@
 {% comment %}Draws whichever of the Product QTY Sales charts are on the page (canvas ids aj-monthly, aj-cumulative, aj-top, aj-movers)
 from the {{ chart }} data. This year is always blue, the comparison year grey.{% endcomment %}
 {{ chart|json_script:"aj-chart" }}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% include 'shops/_chartjs.html' %}
 <script>
 (function () {
   var d = JSON.parse(document.getElementById('aj-chart').textContent);

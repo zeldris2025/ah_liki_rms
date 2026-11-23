@@ -1283,6 +1283,104 @@ class AccessLevelTests(TestCase):
         self.assertEqual(r.status_code, 403)
 
 
+class ClientEditAccessTests(TestCase):
+    """Only Managers and the admin (superusers) can edit or delete clients, including HORECA Clients."""
+
+    def setUp(self):
+        from .models import Business, Shop
+        self.shop = Shop.objects.create(name='Jane Store', island='Upolu', territory='EC2')
+        self.biz = Business.objects.create(name='Beach Hotel', island='Upolu')
+
+    def sign_in(self, *groups, **extra):
+        from django.contrib.auth.models import Group
+        user = User.objects.create_user(f'user{User.objects.count()}', password='pw', **extra)
+        for name in groups:
+            user.groups.add(Group.objects.get_or_create(name=name)[0])
+        self.client.force_login(user)
+
+    def writes(self):
+        shop, biz = [self.shop.pk], [self.biz.pk]
+        return (('edit_shop', shop, {'name': 'Changed'}), ('edit_shop', shop, {'delete_shop': '1'}),
+                ('delete_shop', shop, {}),
+                ('edit_business', biz, {'name': 'Changed'}), ('edit_business', biz, {'delete_business': '1'}),
+                ('delete_business', biz, {}))
+
+    def assert_untouched(self):
+        self.shop.refresh_from_db()
+        self.biz.refresh_from_db()
+        self.assertEqual((self.shop.name, self.biz.name), ('Jane Store', 'Beach Hotel'))
+
+    def test_nobody_else_can_edit_or_delete(self):
+        levels = [('Sales',), ('Marketing',), ('Sales', 'Marketing'), (), ('fe_boys',), ('Financial Controller',),
+                  ('Finance Staff',), ('HR',), ('Social',), ('Product QTY Sales',)]
+        for groups in levels:
+            for staff in (False, True):   # being admin-site staff doesn't make someone a Manager
+                self.sign_in(*groups, is_staff=staff)
+                refused = 302 if 'fe_boys' in groups else 403   # FE are sent back to their home
+                for name, args, data in self.writes():
+                    with self.subTest(groups=groups, staff=staff, url=name, data=data):
+                        url = reverse(name, args=args)
+                        self.assertEqual(self.client.get(url).status_code, refused)
+                        self.assertEqual(self.client.post(url, data).status_code, refused)
+                        self.assert_untouched()
+
+    def test_signed_out_cannot_edit_or_delete(self):
+        for name, args, data in self.writes():
+            self.assertIn(reverse('login'), self.client.post(reverse(name, args=args), data)['Location'])
+        self.assert_untouched()
+
+    def test_managers_and_admin_can_edit_and_delete(self):
+        from .models import Business, Shop
+        for groups, extra in ((('Manager',), {}), (('Manager', 'Sales'), {}), ((), {'is_superuser': True})):
+            with self.subTest(groups=groups, extra=extra):
+                self.sign_in(*groups, **extra)
+                for model, edit, delete in ((Shop, 'edit_shop', 'delete_shop'),
+                                            (Business, 'edit_business', 'delete_business')):
+                    item = model.objects.create(name='Before', island='Upolu')
+                    self.client.post(reverse(edit, args=[item.pk]), {'name': 'After', 'island': 'Upolu'})
+                    item.refresh_from_db()
+                    self.assertEqual(item.name, 'After')
+                    self.client.post(reverse(delete, args=[item.pk]))
+                    self.assertFalse(model.objects.filter(pk=item.pk).exists())
+                    item = model.objects.create(name='From the form', island='Upolu')
+                    self.client.post(reverse(edit, args=[item.pk]), {delete: '1'})   # the form's own delete button
+                    self.assertFalse(model.objects.filter(pk=item.pk).exists())
+
+    def test_opening_a_delete_link_deletes_nothing(self):
+        self.sign_in('Manager')
+        for name, item in (('delete_shop', self.shop), ('delete_business', self.biz)):
+            self.assertEqual(self.client.get(reverse(name, args=[item.pk])).status_code, 405)
+        self.assert_untouched()
+
+    def test_buttons_only_show_for_those_who_can_use_them(self):
+        shop, biz = [self.shop.pk], [self.biz.pk]
+        pages = ((reverse('shop_list'), [reverse('edit_shop', args=shop), reverse('delete_shop', args=shop)]),
+                 (reverse('shop_detail', args=shop), [reverse('edit_shop', args=shop)]),
+                 (reverse('territory_shops', args=['EC2']), [reverse('edit_shop', args=shop)]),
+                 (reverse('business_list'), [reverse('edit_business', args=biz), reverse('delete_business', args=biz)]))
+        for role in ('Manager', 'Sales', 'Marketing'):
+            self.sign_in(role)
+            for url, links in pages:
+                if role == 'Marketing' and url == reverse('business_list'):
+                    continue   # Marketing can't open HORECA Clients at all
+                page = self.client.get(url)
+                self.assertEqual(page.status_code, 200)
+                for link in links:
+                    with self.subTest(role=role, page=url, link=link):
+                        (self.assertContains if role == 'Manager' else self.assertNotContains)(page, link)
+
+    def test_client_text_cannot_run_script_as_a_manager(self):
+        from .models import Business, Shop
+        name = "x');alert(1);('"
+        shop = Shop.objects.create(name=name, island='Upolu', customer_type='Hotel </script><script>alert(2)</script>')
+        biz = Business.objects.create(name=name, island='Upolu')
+        self.sign_in('Manager')
+        for url in (reverse('shop_list'), reverse('business_list'), reverse('edit_shop', args=[shop.pk]),
+                    reverse('edit_business', args=[biz.pk])):
+            self.assertContains(self.client.get(url), 'x\\u0027)', msg_prefix=url)
+        self.assertNotContains(self.client.get(reverse('dashboard')), '<script>alert(2)')
+
+
 class RepCorporateSalesTests(TestCase):
     """A rep (e.g. Grace) sees only their own stream, plus every rep's % of this month's target."""
 

@@ -1,8 +1,8 @@
 """Office access levels: Sales, Marketing and Manager, plus the two Finance levels.
 
 A user's level comes from their group (Sales / Marketing / Manager / Financial Controller / Finance Staff).
-Superusers are Managers. Sales and Marketing each have areas they can't open, and neither can download or
-export anything. Staff with no level only get a read-only Ah Liki Atlas (sign-in lands them there).
+Superusers are Managers. Sales and Marketing each have areas they can't open, and neither can edit or delete
+clients, or download or export anything. Staff with no level only get a read-only Ah Liki Atlas (sign-in lands them there).
 Finance only get their dashboard, a read-only Ah Liki Atlas and Car Allocations (the Finance cars).
 HR only get the Career Connect HR dashboard and vacancies pages (and the public portal).
 Social only get their dashboard, the Social analytics, a read-only Ah Liki Atlas, Social #s and Car Allocations.
@@ -37,6 +37,8 @@ AJ_ALLOWED = {'login', 'logout', 'dashboard'} | AJ_URL_NAMES
 AREAS = {
     'corporate_sales': {'corporate_sales', 'corporate_targets', 'corporate_manager', 'site_sales_entry',
                         'business_list', 'add_business', 'edit_business', 'delete_business'},
+    # Changing or deleting a client (All Clients and HORECA Clients): Managers only. Viewing and adding aren't in here
+    'edit_clients':    {'edit_shop', 'delete_shop', 'edit_business', 'delete_business'},
     'product_sales':   {'product_sales', 'product_sales_pin', 'quick_link_targets',
                         'product_group_add', 'product_group_edit', 'product_sales_export'},
     'promotions':      {'promotion_list', 'add_promotion', 'edit_promotion'},
@@ -60,9 +62,9 @@ AREAS = {
 }
 
 BLOCKED = {
-    SALES:     {'product_sales', 'promotions', 'sponsorships', 'fe_ordering',
+    SALES:     {'edit_clients', 'product_sales', 'promotions', 'sponsorships', 'fe_ordering',
                 'monthly_sales', 'surveys', 'reports', 'bulk_import', 'analytics', 'social', 'aj'},   # Insights = monthly sales, surveys, reports
-    MARKETING: {'corporate_sales', 'product_sales', 'monthly_sales', 'reports', 'bulk_import', 'analytics', 'social', 'aj'},
+    MARKETING: {'edit_clients', 'corporate_sales', 'product_sales', 'monthly_sales', 'reports', 'bulk_import', 'analytics', 'social', 'aj'},
     MANAGER:   set(),
 }
 

@@ -10,5 +10,6 @@
         "data{,/**}",
         "staticfiles{,/**}",
         ".DS_Store"
-    ]
+    ],
+    "python.terminal.useEnvFile": true
 }

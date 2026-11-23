@@ -1,303 +1,112 @@
-<!DOCTYPE html>
+{% load static sms_ui %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ah Liki Investment Corp — SMS</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-  <style>
-    :root {
-      --primary:  #0F172A;
-      --primary2: #1E293B;
-      --accent:   #0EA5E9;
-      --accent-light: #38BDF8;
-      --surface:  #F8FAFC;
-      --card:     #FFFFFF;
-      --muted:    #6B7280;
-      --border:   #E2E8F0;
-      --success:  #16A34A;
-      --danger:   #DC2626;
-      --info:     #2563EB;
-      --text-primary: #0F172A;
-      --text-secondary: #475569;
-    }
-    * { box-sizing: border-box; }
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: var(--surface);
-      min-height: 100vh;
-      margin: 0;
-      color: #1F2937;
-    }
-    .layout { display: flex; min-height: 100vh; }
-
-    /* ── Sidebar ── */
-    .sidebar {
-      width: 240px; flex-shrink: 0;
-      background: var(--primary);
-      display: flex; flex-direction: column;
-      position: sticky; top: 0; height: 100vh;
-      overflow-y: auto;
-    }
-    .sidebar-brand {
-      padding: 24px 20px 16px;
-      border-bottom: 1px solid rgba(255,255,255,.1);
-    }
-    .sidebar-brand .label { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4px; }
-    .sidebar-brand .title { color: #fff; font-size: 16px; font-weight: 700; }
-    .sidebar nav { flex: 1; padding: 14px 10px; }
-    .nav-item-custom { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 14px; border: none; border-radius: 10px; margin-bottom: 3px; cursor: pointer; color: #fff; font-weight: 400; font-size: 13px; text-decoration: none; background: transparent; transition: background .15s; white-space: nowrap; }
-    .nav-item-custom:hover, .nav-item-custom.active { background: rgba(255,255,255,.15); color: #fff; font-weight: 700; }
-    .nav-icon { font-size: 17px; }
-    .sidebar .nav-sub { padding-left: 36px; }
-    .nav-section { color: rgba(255,255,255,.4); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; padding: 18px 14px 6px; }
-    .nav-small { font-size: 12px; padding: 7px 14px; }
-    .nav-small .nav-icon { font-size: 13px; }
-    .nav-group summary { list-style: none; cursor: pointer; color: rgba(255,255,255,.5); font-size: 11px; font-weight: 600; padding: 2px 14px 8px 50px; }
-    .nav-group summary::-webkit-details-marker { display: none; }
-    .nav-group summary::after { content: ' ▸'; }
-    .nav-group[open] summary::after { content: ' ▾'; }
-    .nav-group summary:hover { color: #fff; }
-    .sidebar-footer { padding: 14px 10px; border-top: 1px solid rgba(255,255,255,.1); }
-
-    /* ── Main ── */
-    .main-content { flex: 1; padding: 32px; min-width: 0; }
-    .top-actions { display: flex; justify-content: flex-end; margin: -16px 0 8px; }
-    .top-actions:empty { display: none; }
-
-    /* ── Stat card ── */
-    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; }
-    .stat-label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; margin-bottom: 8px; }
-    .stat-value { font-size: 28px; font-weight: 700; line-height: 1; }
-    .stat-sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
-
-    /* ── Badge ── */
-    .badge-custom { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; letter-spacing: .03em; white-space: nowrap; display: inline-block; }
-    .badge-green  { background: #DCFCE7; color: #166534; }
-    .badge-blue   { background: #DBEAFE; color: #1E40AF; }
-    .badge-amber  { background: #FEF3C7; color: #92400E; }
-    .badge-accent { background: #CFFAFE; color: #0C4A6E; }
-    .badge-gray   { background: #F3F4F6; color: #374151; }
-    .badge-purple { background: #EDE9FE; color: #5B21B6; }
-    .badge-red    { background: #FEE2E2; color: #991B1B; }
-
-    /* ── Buttons ── */
-    .btn-primary-custom   { background: var(--primary);  color: #fff; border: 1px solid var(--primary); }
-    .btn-accent-custom    { background: var(--accent);   color: #fff; border: 1px solid var(--accent); }
-    .btn-outline-custom   { background: transparent; color: var(--primary); border: 1px solid var(--border); }
-    .btn-danger-custom    { background: var(--danger);   color: #fff; border: 1px solid var(--danger); }
-    .btn-success-custom   { background: var(--success);  color: #fff; border: 1px solid var(--success); }
-    .btn-sms { border-radius: 8px; padding: 9px 18px; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-    .btn-sms.sm { padding: 6px 12px; font-size: 12px; }
-
-    /* ── Table ── */
-    .sms-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .sms-table thead tr { background: var(--surface); }
-    .sms-table th { padding: 11px 16px; text-align: left; font-weight: 700; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--border); }
-    .sms-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
-    .sms-table tbody tr:last-child td { border-bottom: none; }
-    .sms-table tbody tr:nth-child(even) { background: #FAFBFD; }
-
-    /* ── Card ── */
-    .sms-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
-
-    /* ── Photo grid ── */
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 10px; }
-    .photo-thumb { border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
-    .photo-thumb img { width: 100%; height: 80px; object-fit: cover; display: block; }
-    .photo-thumb .note-input { width: 100%; border: none; background: transparent; font-size: 11px; color: var(--muted); padding: 5px 7px; outline: none; }
-
-    /* ── Drop zone ── */
-    .drop-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer; background: var(--surface); transition: all .2s; }
-    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--primary); background: #EFF6FF; }
-    .drop-zone .dz-icon { font-size: 30px; margin-bottom: 6px; }
-    .drop-zone p { margin: 0; color: var(--primary); font-weight: 600; font-size: 13px; }
-    .drop-zone small { color: var(--muted); font-size: 12px; }
-
-    /* ── Lightbox ── */
-    #lightbox { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.93); flex-direction:column; align-items:center; justify-content:center; }
-    #lightbox.open { display:flex; }
-    #lightbox img { max-width:82vw; max-height:72vh; object-fit:contain; border-radius:14px; box-shadow:0 8px 40px rgba(0,0,0,.6); }
-    #lb-bar { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:18px 24px; background:linear-gradient(to bottom,rgba(0,0,0,.6),transparent); }
-    #lb-note { background:rgba(255,255,255,.15); color:#fff; font-size:13px; font-weight:600; padding:5px 14px; border-radius:999px; }
-    #lb-counter { color:rgba(255,255,255,.45); font-size:13px; }
-    .lb-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,.12); border:none; color:#fff; border-radius:12px; padding:14px 18px; font-size:26px; cursor:pointer; }
-    #lb-prev { left:20px; }
-    #lb-next { right:20px; }
-    #lb-close { background:rgba(255,255,255,.15); border:none; color:#fff; border-radius:8px; padding:6px 14px; cursor:pointer; font-size:15px; }
-    #lb-thumbs { position:absolute; bottom:24px; display:flex; gap:8px; overflow-x:auto; max-width:80vw; padding:0 8px; }
-    #lb-thumbs img { width:52px; height:52px; object-fit:cover; border-radius:8px; border:2px solid rgba(255,255,255,.15); opacity:.5; cursor:pointer; transition:all .15s; }
-    #lb-thumbs img.active { border-color: var(--accent); opacity:1; }
-
-    /* ── Forms ── */
-    .form-section-title { font-size:13px; font-weight:700; color:var(--primary); text-transform:uppercase; letter-spacing:.07em; margin-bottom:12px; }
-    .sms-input { width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-size:14px; background:var(--card); color:#1F2937; outline:none; }
-    .sms-input:focus { border-color:var(--primary); }
-    .sms-label { display:block; margin-bottom:5px; font-size:13px; font-weight:600; color:var(--primary); }
-    .form-group { margin-bottom:14px; }
-
-    /* ── Hero ── */
-    .detail-hero { background:linear-gradient(135deg,var(--primary),var(--primary2)); border-radius:16px; padding:26px 28px; margin-bottom:26px; }
-
-    /* Page header */
-    .page-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:22px; }
-    .page-title { margin:0; color:var(--primary); font-size:20px; font-weight:700; }
-    .page-sub { margin:4px 0 0; color:var(--muted); font-size:13px; }
-
-    /* ── Mobile ── */
-    .mobile-bar, .sidebar-backdrop, .sidebar-close { display: none; }
-    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-
-    /* Phones and portrait tablets: the sidebar becomes a slide-in menu behind a top bar */
-    @media (max-width: 991px) {
-      .layout { display: block; }
-      .mobile-bar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 1030; background: var(--primary); color: #fff; padding: 10px 16px; }
-      .mobile-bar .menu-btn { background: rgba(255,255,255,.12); border: none; color: #fff; border-radius: 10px; width: 44px; height: 44px; font-size: 22px; line-height: 1; cursor: pointer; }
-      .mobile-bar .label { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-      .mobile-bar .title { font-size: 15px; font-weight: 700; }
-      .sidebar { position: fixed; top: 0; left: 0; bottom: 0; height: 100%; width: 280px; max-width: 85vw; z-index: 1050; transform: translateX(-100%); transition: transform .25s ease; }
-      .sidebar.open { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.4); }
-      .sidebar-brand { padding-right: 56px; }
-      .sidebar-close { display: block; position: absolute; top: 14px; right: 12px; background: rgba(255,255,255,.12); border: none; color: #fff; border-radius: 8px; width: 36px; height: 36px; font-size: 16px; cursor: pointer; }
-      .sidebar-backdrop { position: fixed; inset: 0; z-index: 1040; background: rgba(15,23,42,.5); }
-      .sidebar-backdrop.open { display: block; }
-      body.menu-open { overflow: hidden; }
-      .nav-item-custom { padding: 13px 14px; font-size: 14px; }
-      .main-content { padding: 20px; }
-    }
-
-    /* Phones: one column, smaller spacing, wide tables scroll sideways */
-    @media (max-width: 640px) {
-      .main-content { padding: 16px; }
-      .top-actions { margin: 0 0 8px; }
-      .page-header { flex-wrap: wrap; gap: 12px; }
-      .page-title { font-size: 18px; }
-      .stat-card { padding: 16px; }
-      .stat-value { font-size: 22px; }
-      .detail-hero { padding: 20px; border-radius: 14px; }
-      .sms-table th, .sms-table td { padding: 10px 12px; white-space: nowrap; }
-      .btn-sms { padding: 10px 16px; }
-      /* 16px stops iPhones zooming in when a field is tapped */
-      .sms-input, .form-control, .form-select, .main-content input, .main-content select, .main-content textarea { font-size: 16px; }
-
-      /* Page grids set inline or in page styles: stack them (small tile grids keep wrapping by themselves) */
-      .main-content [style*="grid-template-columns"]:not([style*="minmax(1"]) { grid-template-columns: 1fr !important; }
-      .main-content [style*="display:flex"], .main-content [style*="display: flex"] { flex-wrap: wrap; }
-      .main-content .an-charts, .main-content .an-two, .main-content .mgr-filters, .main-content .pg-top, .main-content .pg-cols,
-      .main-content .ps-top, .main-content .ps-main, .main-content .ps-charts, .main-content .promo-grid, .main-content .promo-detail-grid,
-      .main-content .rep-grid, .main-content .rep-row { grid-template-columns: 1fr; }
-      .main-content .ps-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-      #lightbox img { max-width: 94vw; max-height: 62vh; }
-      #lb-bar { padding: 12px 14px; }
-      .lb-nav { padding: 10px 12px; font-size: 22px; }
-      #lb-prev { left: 6px; }
-      #lb-next { right: 6px; }
-      #lb-thumbs { max-width: 94vw; bottom: 16px; }
-    }
-  </style>
+  <meta name="theme-color" content="#14243A">
+  <title>{% block title %}Ah Liki Investment Corp — SMS{% endblock %}</title>
+  <link rel="icon" href="{% static 'imgs/ahliki_logo.png' %}">
+  <link rel="preload" href="{% static 'vendor/fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'sms/sms.css' %}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
-<!-- Mobile top bar (shown on small screens only) -->
-<header class="mobile-bar">
-  <button type="button" class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰</button>
-  <div>
-    <div class="label">Ah Liki Investment Corp</div>
-    <div class="title">{% if is_finance %}Finance{% elif is_hr %}Human Resources{% elif is_aj %}Product QTY Sales{% else %}Sales and Marketing{% endif %}</div>
-  </div>
-</header>
 <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMenu(false)"></div>
 
 <div class="layout">
 
   <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar">
-    <button type="button" class="sidebar-close" onclick="toggleMenu(false)" aria-label="Close menu">✕</button>
+  <aside class="sidebar" id="sidebar" aria-label="Main menu">
+    <button type="button" class="sidebar-close" onclick="toggleMenu(false)" aria-label="Close menu">{% ui_icon "x" %}</button>
     <div class="sidebar-brand">
-      <div class="label">Ah Liki Investment Corp</div>
-      <div class="title">{% if is_finance %}Finance{% elif is_hr %}Human Resources{% elif is_aj %}Product QTY Sales{% else %}Sales and Marketing{% endif %}</div>
+      <div class="brand-mark"><img src="{% static 'imgs/ahliki_logo.png' %}" alt=""></div>
+      <div class="brand-text">
+        <div class="label">Ah Liki Investment Corp</div>
+        <div class="title">{% if is_finance %}Finance{% elif is_hr %}Human Resources{% elif is_aj %}Product QTY Sales{% else %}Sales and Marketing{% endif %}</div>
+      </div>
     </div>
     <nav>
       {% with n=request.resolver_match.url_name %}
       {% if is_hr %}
       <!-- HR: Career Connect vacancies only -->
       <div class="nav-section">Career Connect</div>
-      <a href="{% url 'hr_dashboard' %}"     class="nav-item-custom {% if n == 'hr_dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Dashboard</a>
-      <a href="{% url 'hr_employees' %}"     class="nav-item-custom {% if n == 'hr_employees' or n == 'hr_employee_add' or n == 'hr_employee_edit' or n == 'hr_employees_import' %}active{% endif %}"><span class="nav-icon">👥</span>Employees</a>
-      <a href="{% url 'hr_turnover' %}"      class="nav-item-custom {% if n == 'hr_turnover' %}active{% endif %}"><span class="nav-icon">🔁</span>Staff Turnover</a>
-      <a href="{% url 'hr_vacancies' %}"     class="nav-item-custom {% if n == 'hr_vacancies' or n == 'hr_vacancy_edit' or n == 'hr_applications' %}active{% endif %}"><span class="nav-icon">💼</span>Vacancies</a>
-      <a href="{% url 'hr_vacancy_add' %}"   class="nav-item-custom {% if n == 'hr_vacancy_add' %}active{% endif %}"><span class="nav-icon">➕</span>Post a Vacancy</a>
-      <a href="{% url 'career_connect' %}" target="_blank" rel="noopener" class="nav-item-custom"><span class="nav-icon">🎓</span>View Career Connect ↗</a>
+      <a href="{% url 'hr_dashboard' %}"     class="nav-item-custom {% if n == 'hr_dashboard' %}active{% endif %}"><span class="nav-icon">{% ui_icon "grid" %}</span><span class="nav-text">Dashboard</span></a>
+      <a href="{% url 'hr_employees' %}"     class="nav-item-custom {% if n == 'hr_employees' or n == 'hr_employee_add' or n == 'hr_employee_edit' or n == 'hr_employees_import' %}active{% endif %}"><span class="nav-icon">{% ui_icon "people" %}</span><span class="nav-text">Employees</span></a>
+      <a href="{% url 'hr_turnover' %}"      class="nav-item-custom {% if n == 'hr_turnover' %}active{% endif %}"><span class="nav-icon">{% ui_icon "refresh" %}</span><span class="nav-text">Staff Turnover</span></a>
+      <a href="{% url 'hr_vacancies' %}"     class="nav-item-custom {% if n == 'hr_vacancies' or n == 'hr_vacancy_edit' or n == 'hr_applications' %}active{% endif %}"><span class="nav-icon">{% ui_icon "briefcase" %}</span><span class="nav-text">Vacancies</span></a>
+      <a href="{% url 'hr_vacancy_add' %}"   class="nav-item-custom {% if n == 'hr_vacancy_add' %}active{% endif %}"><span class="nav-icon">{% ui_icon "plus" %}</span><span class="nav-text">Post a Vacancy</span></a>
+      <a href="{% url 'career_connect' %}" target="_blank" rel="noopener" class="nav-item-custom"><span class="nav-icon">{% ui_icon "cap" %}</span><span class="nav-text">View Career Connect</span><span class="nav-ext">{% ui_icon "external" 13 %}</span></a>
       {% elif is_viewer %}
       <!-- No access level: a read-only Ah Liki Atlas only -->
-      <a href="{% url 'atlas' %}"            class="nav-item-custom {% if n == 'atlas' %}active{% endif %}"><span class="nav-icon">🗺️</span>Ah Liki Atlas</a>
+      <a href="{% url 'atlas' %}"            class="nav-item-custom {% if n == 'atlas' %}active{% endif %}"><span class="nav-icon">{% ui_icon "map" %}</span><span class="nav-text">Ah Liki Atlas</span></a>
       {% elif is_aj %}
       <!-- Product QTY Sales only -->
-      <a href="{% url 'dashboard' %}"        class="nav-item-custom {% if n == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Dashboard</a>
-      <a href="{% url 'aj_analytics' %}"     class="nav-item-custom {% if n == 'aj_analytics' %}active{% endif %}"><span class="nav-icon">🔎</span>Analytics</a>
-      <a href="{% url 'aj_product_qty' %}"   class="nav-item-custom {% if n == 'aj_product_qty' %}active{% endif %}"><span class="nav-icon">📦</span>Product QTY</a>
-      <a href="{% url 'aj_import' %}"        class="nav-item-custom nav-small {% if n == 'aj_import' %}active{% endif %}"><span class="nav-icon">⬆</span>Import CSV</a>
+      <a href="{% url 'dashboard' %}"        class="nav-item-custom {% if n == 'dashboard' %}active{% endif %}"><span class="nav-icon">{% ui_icon "grid" %}</span><span class="nav-text">Dashboard</span></a>
+      <a href="{% url 'aj_analytics' %}"     class="nav-item-custom {% if n == 'aj_analytics' %}active{% endif %}"><span class="nav-icon">{% ui_icon "search" %}</span><span class="nav-text">Analytics</span></a>
+      <a href="{% url 'aj_product_qty' %}"   class="nav-item-custom {% if n == 'aj_product_qty' %}active{% endif %}"><span class="nav-icon">{% ui_icon "box" %}</span><span class="nav-text">Product QTY</span></a>
+      <a href="{% url 'aj_import' %}"        class="nav-item-custom nav-small {% if n == 'aj_import' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import CSV</span></a>
       {% else %}
       <!-- Main -->
-      <a href="{% url 'dashboard' %}"        class="nav-item-custom {% if n == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="{% url 'dashboard' %}"        class="nav-item-custom {% if n == 'dashboard' %}active{% endif %}"><span class="nav-icon">{% ui_icon "grid" %}</span><span class="nav-text">Dashboard</span></a>
       {% if access.analytics %}
-      <a href="{% url 'analytics' %}"        class="nav-item-custom {% if n == 'analytics' %}active{% endif %}"><span class="nav-icon">🔎</span>Analytics</a>
+      <a href="{% url 'analytics' %}"        class="nav-item-custom {% if n == 'analytics' %}active{% endif %}"><span class="nav-icon">{% ui_icon "search" %}</span><span class="nav-text">Analytics</span></a>
       {% elif is_social %}
-      <a href="{% url 'social_analytics' %}" class="nav-item-custom {% if n == 'social_analytics' %}active{% endif %}"><span class="nav-icon">🔎</span>Analytics</a>
+      <a href="{% url 'social_analytics' %}" class="nav-item-custom {% if n == 'social_analytics' %}active{% endif %}"><span class="nav-icon">{% ui_icon "search" %}</span><span class="nav-text">Analytics</span></a>
       {% endif %}
-      <a href="{% url 'atlas' %}"            class="nav-item-custom {% if n == 'atlas' %}active{% endif %}"><span class="nav-icon">🗺️</span>Ah Liki Atlas</a>
+      <a href="{% url 'atlas' %}"            class="nav-item-custom {% if n == 'atlas' %}active{% endif %}"><span class="nav-icon">{% ui_icon "map" %}</span><span class="nav-text">Ah Liki Atlas</span></a>
       {% if not is_finance and not is_social %}
-      <a href="{% url 'shop_list' %}"        class="nav-item-custom {% if n == 'shop_list' or n == 'shop_detail' or n == 'add_shop' or n == 'edit_shop' %}active{% endif %}"><span class="nav-icon">🏪</span>All Clients</a>
+      <a href="{% url 'shop_list' %}"        class="nav-item-custom {% if n == 'shop_list' or n == 'shop_detail' or n == 'add_shop' or n == 'edit_shop' %}active{% endif %}"><span class="nav-icon">{% ui_icon "store" %}</span><span class="nav-text">All Clients</span></a>
       <details class="nav-group" {% if n == 'territory_shops' %}open{% endif %}>
         <summary>Sales Territories</summary>
         <div class="nav-sub">
-          <a href="{% url 'territory_shops' territory='EC1' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'EC1' %}active{% endif %}">EC1</a>
-          <a href="{% url 'territory_shops' territory='EC2' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'EC2' %}active{% endif %}">EC2</a>
-          <a href="{% url 'territory_shops' territory='EC3' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'EC3' %}active{% endif %}">EC3</a>
-          <a href="{% url 'territory_shops' territory='LFG' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'LFG' %}active{% endif %}">LFG</a>
-          <a href="{% url 'territory_shops' territory='VT1' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'VT1' %}active{% endif %}">VT1</a>
-          <a href="{% url 'territory_shops' territory='VT2' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'VT2' %}active{% endif %}">VT2</a>
-          <a href="{% url 'territory_shops' territory='VT3' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'VT3' %}active{% endif %}">VT3</a>
-          <a href="{% url 'territory_shops' territory='WC1' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'WC1' %}active{% endif %}">WC1</a>
-          <a href="{% url 'territory_shops' territory='WC2' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'WC2' %}active{% endif %}">WC2</a>
-          <a href="{% url 'territory_shops' territory='WC4' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'WC4' %}active{% endif %}">WC4</a>
+          <a href="{% url 'territory_shops' territory='EC1' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'EC1' %}active{% endif %}"><span class="nav-text">EC1</span></a>
+          <a href="{% url 'territory_shops' territory='EC2' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'EC2' %}active{% endif %}"><span class="nav-text">EC2</span></a>
+          <a href="{% url 'territory_shops' territory='EC3' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'EC3' %}active{% endif %}"><span class="nav-text">EC3</span></a>
+          <a href="{% url 'territory_shops' territory='LFG' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'LFG' %}active{% endif %}"><span class="nav-text">LFG</span></a>
+          <a href="{% url 'territory_shops' territory='VT1' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'VT1' %}active{% endif %}"><span class="nav-text">VT1</span></a>
+          <a href="{% url 'territory_shops' territory='VT2' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'VT2' %}active{% endif %}"><span class="nav-text">VT2</span></a>
+          <a href="{% url 'territory_shops' territory='VT3' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'VT3' %}active{% endif %}"><span class="nav-text">VT3</span></a>
+          <a href="{% url 'territory_shops' territory='WC1' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'WC1' %}active{% endif %}"><span class="nav-text">WC1</span></a>
+          <a href="{% url 'territory_shops' territory='WC2' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'WC2' %}active{% endif %}"><span class="nav-text">WC2</span></a>
+          <a href="{% url 'territory_shops' territory='WC4' %}" class="nav-item-custom nav-small {% if n == 'territory_shops' and request.resolver_match.kwargs.territory == 'WC4' %}active{% endif %}"><span class="nav-text">WC4</span></a>
         </div>
       </details>
       {% endif %}
       {% if access.corporate_sales %}
-      <a href="{% url 'corporate_sales' %}"  class="nav-item-custom {% if n == 'corporate_sales' or n == 'corporate_targets' or n == 'site_sales_entry' or n == 'business_list' or n == 'add_business' or n == 'edit_business' %}active{% endif %}"><span class="nav-icon">🏢</span>Corporate Sales</a>
+      <a href="{% url 'corporate_sales' %}"  class="nav-item-custom {% if n == 'corporate_sales' or n == 'corporate_targets' or n == 'site_sales_entry' or n == 'business_list' or n == 'add_business' or n == 'edit_business' %}active{% endif %}"><span class="nav-icon">{% ui_icon "building" %}</span><span class="nav-text">Corporate Sales</span></a>
       {% endif %}
       {% if access.social %}
-      <a href="{% url 'social_numbers' %}"   class="nav-item-custom {% if n == 'social_numbers' or n == 'social_update' or n == 'social_import' or n == 'social_analytics' and not is_social %}active{% endif %}"><span class="nav-icon">📱</span>Social #s</a>
+      <a href="{% url 'social_numbers' %}"   class="nav-item-custom {% if n == 'social_numbers' or n == 'social_update' or n == 'social_import' or n == 'social_analytics' and not is_social %}active{% endif %}"><span class="nav-icon">{% ui_icon "share" %}</span><span class="nav-text">Social #s</span></a>
       {% endif %}
       {% if access.aj %}
-      <a href="{% url 'aj_product_qty' %}"   class="nav-item-custom {% if n == 'aj_product_qty' or n == 'aj_analytics' or n == 'aj_import' %}active{% endif %}"><span class="nav-icon">📦</span>Product QTY Sales</a>
+      <a href="{% url 'aj_product_qty' %}"   class="nav-item-custom {% if n == 'aj_product_qty' or n == 'aj_analytics' or n == 'aj_import' %}active{% endif %}"><span class="nav-icon">{% ui_icon "box" %}</span><span class="nav-text">Product QTY Sales</span></a>
       {% endif %}
       {% if access.product_sales %}
-      <a href="{% url 'product_sales' %}"    class="nav-item-custom {% if n == 'product_sales' or n == 'product_group_add' or n == 'product_group_edit' %}active{% endif %}"><span class="nav-icon">📈</span>Product Sales</a>
+      <a href="{% url 'product_sales' %}"    class="nav-item-custom {% if n == 'product_sales' or n == 'product_group_add' or n == 'product_group_edit' %}active{% endif %}"><span class="nav-icon">{% ui_icon "trend" %}</span><span class="nav-text">Product Sales</span></a>
       {% endif %}
       {% if access.promotions %}
-      <a href="{% url 'promotion_list' %}"   class="nav-item-custom {% if n == 'promotion_list' or n == 'add_promotion' or n == 'edit_promotion' %}active{% endif %}"><span class="nav-icon">🏷️</span>Promotions</a>
+      <a href="{% url 'promotion_list' %}"   class="nav-item-custom {% if n == 'promotion_list' or n == 'add_promotion' or n == 'edit_promotion' %}active{% endif %}"><span class="nav-icon">{% ui_icon "tag" %}</span><span class="nav-text">Promotions</span></a>
       {% endif %}
       {% if access.sponsorships %}
-      <a href="{% url 'sponsorship_list' %}" class="nav-item-custom {% if n == 'sponsorship_list' or n == 'add_sponsorship' or n == 'edit_sponsorship' %}active{% endif %}"><span class="nav-icon">🤝</span>Sponsorships</a>
+      <a href="{% url 'sponsorship_list' %}" class="nav-item-custom {% if n == 'sponsorship_list' or n == 'add_sponsorship' or n == 'edit_sponsorship' %}active{% endif %}"><span class="nav-icon">{% ui_icon "handshake" %}</span><span class="nav-text">Sponsorships</span></a>
       {% endif %}
-      <a href="{% url 'car_allocations' %}"  class="nav-item-custom {% if n == 'car_allocations' %}active{% endif %}"><span class="nav-icon">🚗</span>Car Allocations</a>
+      <a href="{% url 'car_allocations' %}"  class="nav-item-custom {% if n == 'car_allocations' %}active{% endif %}"><span class="nav-icon">{% ui_icon "car" %}</span><span class="nav-text">Car Allocations</span></a>
       {% if perms.career_connect.manage_career_connect and not is_finance %}
-      <a href="{% url 'career_connect_manage_qr' %}" class="nav-item-custom {% if n == 'career_connect_manage_qr' %}active{% endif %}"><span class="nav-icon">🎓</span>Career Connect</a>
+      <a href="{% url 'career_connect_manage_qr' %}" class="nav-item-custom {% if n == 'career_connect_manage_qr' %}active{% endif %}"><span class="nav-icon">{% ui_icon "cap" %}</span><span class="nav-text">Career Connect</span></a>
       {% endif %}
       {% if perms.career_connect.manage_vacancies and not is_finance %}
-      <a href="{% url 'hr_dashboard' %}" class="nav-item-custom {% if n == 'hr_dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>HR Dashboard</a>
-      <a href="{% url 'hr_employees' %}" class="nav-item-custom {% if n == 'hr_employees' or n == 'hr_employee_add' or n == 'hr_employee_edit' or n == 'hr_employees_import' %}active{% endif %}"><span class="nav-icon">👥</span>Employees</a>
-      <a href="{% url 'hr_vacancies' %}" class="nav-item-custom {% if n == 'hr_vacancies' or n == 'hr_vacancy_add' or n == 'hr_vacancy_edit' %}active{% endif %}"><span class="nav-icon">💼</span>Vacancies</a>
+      <a href="{% url 'hr_dashboard' %}" class="nav-item-custom {% if n == 'hr_dashboard' %}active{% endif %}"><span class="nav-icon">{% ui_icon "grid" %}</span><span class="nav-text">HR Dashboard</span></a>
+      <a href="{% url 'hr_employees' %}" class="nav-item-custom {% if n == 'hr_employees' or n == 'hr_employee_add' or n == 'hr_employee_edit' or n == 'hr_employees_import' %}active{% endif %}"><span class="nav-icon">{% ui_icon "people" %}</span><span class="nav-text">Employees</span></a>
+      <a href="{% url 'hr_vacancies' %}" class="nav-item-custom {% if n == 'hr_vacancies' or n == 'hr_vacancy_add' or n == 'hr_vacancy_edit' %}active{% endif %}"><span class="nav-icon">{% ui_icon "briefcase" %}</span><span class="nav-text">Vacancies</span></a>
       {% endif %}
 
       <!-- FE Ordering -->
       {% if access.fe_ordering %}
       <div class="nav-section">FE Ordering</div>
-      <a href="{% url 'fe_order_list' %}"    class="nav-item-custom {% if n == 'fe_order_list' or n == 'fe_order_detail' %}active{% endif %}"><span class="nav-icon">🛒</span>FE Orders</a>
-      <a href="{% url 'fe_issue_list' %}"    class="nav-item-custom {% if n == 'fe_issue_list' %}active{% endif %}"><span class="nav-icon">⚠️</span>FE Issues</a>
-      <a href="{% url 'product_list' %}"     class="nav-item-custom {% if n == 'product_list' or n == 'product_add' or n == 'product_edit' or n == 'product_import' %}active{% endif %}"><span class="nav-icon">📦</span>Products</a>
+      <a href="{% url 'fe_order_list' %}"    class="nav-item-custom {% if n == 'fe_order_list' or n == 'fe_order_detail' %}active{% endif %}"><span class="nav-icon">{% ui_icon "cart" %}</span><span class="nav-text">FE Orders</span></a>
+      <a href="{% url 'fe_issue_list' %}"    class="nav-item-custom {% if n == 'fe_issue_list' %}active{% endif %}"><span class="nav-icon">{% ui_icon "alert" %}</span><span class="nav-text">FE Issues</span></a>
+      <a href="{% url 'product_list' %}"     class="nav-item-custom {% if n == 'product_list' or n == 'product_add' or n == 'product_edit' or n == 'product_import' %}active{% endif %}"><span class="nav-icon">{% ui_icon "box" %}</span><span class="nav-text">Products</span></a>
       {% endif %}
 
       <!-- Insights -->
@@ -305,43 +114,61 @@
       <div class="nav-section">Insights</div>
       {% endif %}
       {% if access.monthly_sales %}
-      <a href="{% url 'monthly_sales' %}"    class="nav-item-custom {% if n == 'monthly_sales' %}active{% endif %}"><span class="nav-icon">💰</span>Monthly Sales</a>
+      <a href="{% url 'monthly_sales' %}"    class="nav-item-custom {% if n == 'monthly_sales' %}active{% endif %}"><span class="nav-icon">{% ui_icon "dollar" %}</span><span class="nav-text">Monthly Sales</span></a>
       {% endif %}
       {% if access.surveys %}
-      <a href="{% url 'survey_list' %}"      class="nav-item-custom {% if n == 'survey_list' or n == 'survey_detail' or n == 'add_survey' or n == 'survey_analysis' %}active{% endif %}"><span class="nav-icon">📋</span>Surveys</a>
+      <a href="{% url 'survey_list' %}"      class="nav-item-custom {% if n == 'survey_list' or n == 'survey_detail' or n == 'add_survey' or n == 'survey_analysis' %}active{% endif %}"><span class="nav-icon">{% ui_icon "clipboard" %}</span><span class="nav-text">Surveys</span></a>
       {% endif %}
       {% if access.reports %}
-      <a href="{% url 'reports' %}"          class="nav-item-custom {% if n == 'reports' %}active{% endif %}"><span class="nav-icon">📥</span>Reports &amp; Download</a>
+      <a href="{% url 'reports' %}"          class="nav-item-custom {% if n == 'reports' %}active{% endif %}"><span class="nav-icon">{% ui_icon "download" %}</span><span class="nav-text">Reports &amp; Download</span></a>
       {% endif %}
 
       <!-- Bulk Import -->
       {% if access.bulk_import %}
       <div class="nav-section">Bulk Import</div>
-      <a href="{% url 'import_shops' %}"        class="nav-item-custom nav-small {% if n == 'import_shops' %}active{% endif %}"><span class="nav-icon">⬆</span>Import Clients</a>
-      <a href="{% url 'import_monthly_sales' %}" class="nav-item-custom nav-small {% if n == 'import_monthly_sales' %}active{% endif %}"><span class="nav-icon">⬆</span>Import Monthly Sales</a>
-      <a href="{% url 'import_product_sales' %}" class="nav-item-custom nav-small {% if n == 'import_product_sales' %}active{% endif %}"><span class="nav-icon">⬆</span>Import Product Sales</a>
-      <a href="{% url 'import_customer_product_sales' %}" class="nav-item-custom nav-small {% if n == 'import_customer_product_sales' %}active{% endif %}"><span class="nav-icon">⬆</span>Import Customer Product Sales</a>
-      <a href="{% url 'import_site_sales' %}" class="nav-item-custom nav-small {% if n == 'import_site_sales' %}active{% endif %}"><span class="nav-icon">⬆</span>Import Sites Sales</a>
-      <a href="{% url 'import_sponsorships' %}" class="nav-item-custom nav-small {% if n == 'import_sponsorships' %}active{% endif %}"><span class="nav-icon">⬆</span>Import Sponsorships</a>
+      <a href="{% url 'import_shops' %}"        class="nav-item-custom nav-small {% if n == 'import_shops' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Clients</span></a>
+      <a href="{% url 'import_monthly_sales' %}" class="nav-item-custom nav-small {% if n == 'import_monthly_sales' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Monthly Sales</span></a>
+      <a href="{% url 'import_product_sales' %}" class="nav-item-custom nav-small {% if n == 'import_product_sales' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Product Sales</span></a>
+      <a href="{% url 'import_customer_product_sales' %}" class="nav-item-custom nav-small {% if n == 'import_customer_product_sales' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Customer Product Sales</span></a>
+      <a href="{% url 'import_site_sales' %}" class="nav-item-custom nav-small {% if n == 'import_site_sales' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Sites Sales</span></a>
+      <a href="{% url 'import_sponsorships' %}" class="nav-item-custom nav-small {% if n == 'import_sponsorships' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Sponsorships</span></a>
       {% endif %}
       {% endif %}{# end of the non-HR, non-Product QTY Sales menu #}
       {% endwith %}
     </nav>
     <div class="sidebar-footer">
-      <div style="color:rgba(255,255,255,.7);font-size:11px;font-weight:600;margin-bottom:8px;padding:0 6px">
-        👤 {{ user.username }}
-        {% if not is_fe %}<div style="color:rgba(255,255,255,.45);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-top:3px">{{ user_role }}</div>{% endif %}
+      <div class="sb-user">
+        <div class="avatar" aria-hidden="true">{{ user|initials }}</div>
+        <div class="sb-user-text" style="min-width:0">
+          <div class="sb-user-name">{{ user.username }}</div>
+          {% if not is_fe %}<div class="sb-user-role">{{ user_role }}</div>{% endif %}
+        </div>
       </div>
-      <a href="{% url 'logout' %}" class="nav-item-custom" style="font-size:12px;margin:0;background:rgba(255,255,255,.1)"><span class="nav-icon">🚪</span>Logout</a>
-      <div style="color:rgba(255,255,255,.4);font-size:10px;text-align:center;margin-top:12px">© 2026 Ah Liki Investment Corp - C.A</div>
+      <a href="{% url 'logout' %}" class="nav-item-custom sb-logout"><span class="nav-icon">{% ui_icon "logout" %}</span><span class="nav-text">Logout</span></a>
+      <div class="sb-copy">© 2026 Ah Liki Investment Corp - C.A</div>
     </div>
   </aside>
 
-  <!-- Main -->
-  <main class="main-content">
-    <div class="top-actions">{% if not is_hr and not is_viewer %}{% include 'car_allocations/_notifications.html' %}{% endif %}</div>
-    {% block content %}{% endblock %}
-  </main>
+  <div class="main-wrap">
+    <!-- Top bar -->
+    <header class="topbar">
+      <button type="button" class="tb-btn tb-menu" onclick="toggleMenu(true)" aria-label="Open menu">{% ui_icon "menu" 20 %}</button>
+      <button type="button" class="tb-btn tb-collapse" id="sb-collapse" aria-label="Collapse the menu to icons">{% ui_icon "sidebar" 18 %}</button>
+      <div class="tb-context">
+        <div class="tb-hello">Ah Liki Investment Corp · <b>{% if is_finance %}Finance{% elif is_hr %}Human Resources{% elif is_aj %}Product QTY Sales{% else %}Sales and Marketing{% endif %}</b></div>
+        <div class="tb-date">{% office_today %}</div>
+      </div>
+      <div class="tb-right">
+        {% if not is_fe %}<span class="role-chip" title="Your access level"><i></i>{{ user_role }}</span>{% endif %}
+        {% if not is_hr and not is_viewer %}{% include 'car_allocations/_notifications.html' %}{% endif %}
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="main-content" id="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </div>
 
 <!-- Lightbox -->
@@ -359,29 +186,9 @@
   <div id="lb-thumbs"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'sms/sms.js' %}"></script>
 <script>
-// ── Mobile menu ───────────────────────────────────────────────────────────
-function toggleMenu(open) {
-  document.getElementById('sidebar').classList.toggle('open', open);
-  document.getElementById('sidebar-backdrop').classList.toggle('open', open);
-  document.body.classList.toggle('menu-open', open);
-}
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape') toggleMenu(false); });
-document.querySelectorAll('#sidebar a').forEach(function(a) {
-  a.addEventListener('click', function() { toggleMenu(false); });
-});
-
-// ── Wide tables scroll sideways instead of stretching the page ────────────
-document.querySelectorAll('.main-content table').forEach(function(t) {
-  var p = t.parentElement;
-  if (p.classList.contains('table-scroll') || p.classList.contains('table-responsive') || getComputedStyle(p).overflowX === 'auto') return;
-  var wrap = document.createElement('div');
-  wrap.className = 'table-scroll';
-  p.insertBefore(wrap, t);
-  wrap.appendChild(t);
-});
-
 // ── Lightbox ──────────────────────────────────────────────────────────────
 var LB = { photos:[], idx:0 };
 function lbOpen(photos, idx) {

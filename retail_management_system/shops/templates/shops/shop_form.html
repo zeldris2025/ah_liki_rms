@@ -91,7 +91,7 @@
       {% if shop %}
       <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
         <button type="submit" name="delete_shop" value="1"
-                onclick="return confirm('Are you sure you want to delete {{ shop.name }}?')"
+                onclick="return confirm('Are you sure you want to delete {{ shop.name|escapejs }}?')"
                 class="btn-sms btn-danger-custom sm">🗑 Delete Client</button>
       </div>
       {% endif %}

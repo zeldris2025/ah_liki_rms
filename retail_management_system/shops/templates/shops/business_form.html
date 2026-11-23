@@ -38,7 +38,7 @@
       {% if biz %}
       <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
         <button type="submit" name="delete_business" value="1"
-                onclick="return confirm('Delete {{ biz.name }}?')"
+                onclick="return confirm('Delete {{ biz.name|escapejs }}?')"
                 class="btn-sms btn-danger-custom sm">🗑 Delete Client</button>
       </div>
       {% endif %}

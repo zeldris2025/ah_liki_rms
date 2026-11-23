@@ -53,9 +53,15 @@ def _office_only(request):
 def fe_home(request):
     orders = Order.objects.all() if not request.is_fe else Order.objects.filter(placed_by=request.user)
     issues = Issue.objects.all() if not request.is_fe else Issue.objects.filter(reported_by=request.user)
+    by_status = dict(orders.values_list('status').annotate(n=Count('id')))
+    by_issue = dict(issues.values_list('status').annotate(n=Count('id')))
     return render(request, 'fe_orders/home.html', {
         'pending_orders': orders.filter(status='Pending').count(),
         'open_issues':    issues.exclude(status='Resolved').count(),
+        # the same orders and issues as above (a field executive's own, or everyone's for the office)
+        'order_statuses': [(s, by_status.get(s, 0)) for s, _ in Order.STATUS_CHOICES],
+        'issue_statuses': [(s, by_issue.get(s, 0)) for s, _ in Issue.STATUS_CHOICES],
+        'recent_orders':  orders.select_related('shop').prefetch_related('items')[:5],
     })
 
 

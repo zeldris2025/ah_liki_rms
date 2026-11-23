@@ -46,7 +46,7 @@
       <div style="color:var(--muted);font-size:12px;margin-bottom:14px">📞 {{ shop.phone|default:"—" }}</div>
       <div style="display:flex;gap:8px">
         <a href="{% url 'shop_detail' shop.id %}" class="btn-sms btn-outline-custom sm" onclick="event.stopPropagation()">View</a>
-        <a href="{% url 'edit_shop' shop.id %}"   class="btn-sms btn-outline-custom sm" onclick="event.stopPropagation()">Edit</a>
+        {% if access.edit_clients %}<a href="{% url 'edit_shop' shop.id %}"   class="btn-sms btn-outline-custom sm" onclick="event.stopPropagation()">Edit</a>{% endif %}
       </div>
     </div>
   </div>

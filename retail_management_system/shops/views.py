@@ -26,7 +26,7 @@ from tablib import Dataset
 
 from .models import Business, BusinessPhoto, Shop, ShopPhoto, Sponsorship, SponsorshipPhoto, Survey, SurveyResponse, MonthlySales, Promotion, SalesTarget, PinnedProduct, ProductGroup, ProductSales, QuickLinkTarget
 from .forms import BusinessCSVImportForm, SurveyForm, SurveyResponseForm, BulkSurveyResponseForm
-from . import access, analytics, client_import, corporate, product_sales, sites, sponsorship_import
+from . import access, analytics, client_import, corporate, executive, product_sales, sites, sponsorship_import
 from .models import Site, SiteSales, SiteTarget
 from .admin import BusinessResource
 
@@ -90,8 +90,18 @@ def dashboard(request):
         {'label': t, 'value': shops.filter(territory=t).count()}
         for t in ['EC1', 'EC2', 'EC3', 'LFG', 'VT1', 'VT2', 'VT3', 'WC1', 'WC2', 'WC4']
     ]
-    # Corporate sales by customer type: this year's sales per type, coloured by the rep who looks after it
-    sales_year = date.today().year
+    # Filters: ?year=, ?stream= (a rep's key) and ?month=YYYY-MM for the month panel
+    years = executive.year_choices()
+    sales_year = _year_param(request)
+    if sales_year not in years:
+        sales_year = years[0]
+    try:
+        picked_month = date.fromisoformat((request.GET.get('month') or '') + '-01')
+    except ValueError:
+        picked_month = None
+    stream = request.GET.get('stream', '').strip()
+
+    # Corporate sales by customer type: the year's sales per type, coloured by the rep who looks after it
     _, types_by_rep, _ = corporate.client_ids_by_manager()
     reps = corporate.managers()
     corp_sales = {r['shop__customer_type']: (r['total'], r['clients']) for r in
@@ -158,6 +168,15 @@ def dashboard(request):
         ctx.update(live_promos=[], upcoming_promos=[], dashboard_promos=[])
     if 'sponsorships' in blocked:
         ctx.update(sponsorships=Sponsorship.objects.none(), active_spons=Sponsorship.objects.none(), active_val=0)
+
+    # The executive view: each section only for the areas this access level opens (see shops/executive.py)
+    corp = executive.corporate_section(request, sales_year, stream, picked_month)
+    ctx.update({
+        'years': years, 'corp': corp, 'site_perf': executive.sites_section(request, sales_year),
+        'marketing': executive.marketing_section(request), 'fe': executive.fe_section(request),
+        'clients_info': executive.clients_section(),
+        'is_filtered': bool(request.GET.get('year') or stream or picked_month),
+    })
     return render(request, 'shops/dashboard.html', ctx)
 
 
@@ -299,11 +318,34 @@ def shop_detail(request, shop_id):
         key = p.note.strip() if p.note.strip() else 'Unlabelled'
         groups.setdefault(key, []).append(p)
 
-    sales = list(shop.monthly_sales.all()) if access.can_see_sales(request) else []   # newest month first
+    see_sales = access.can_see_sales(request)
+    sales = list(shop.monthly_sales.all()) if see_sales else []   # newest month first
     this_year = date.today().year
+
+    # What they buy (Customer Product Sales upload): sales figures, so only for those who see sales
+    products, product_months = [], 0
+    if see_sales:
+        rows = shop.product_sales.all()
+        product_months = rows.dates('month', 'month').count()
+        products = list(rows.values('product_code').annotate(total=Sum('sales'), name=Max('product_name'),
+                                                            last=Max('month')).order_by('-total')[:10])
+    # FE orders for this client: only for those who open FE Ordering
+    fe_orders = []
+    if 'fe_ordering' not in request.blocked_areas:
+        from fe_orders.models import Order
+        fe_orders = list(Order.objects.filter(shop=shop).select_related('placed_by').prefetch_related('items')[:8])
+
+    # Where the Atlas puts it: a pin placed by hand wins over the village in the address (never a guessed point)
+    from retail_atlas.gazetteer import locate
+    pin = getattr(shop, 'atlas_location', None)   # no pin: Django's DoesNotExist is an AttributeError
+    location = 'manual' if pin else ('village' if locate(shop.address) else 'none')
+
     return render(request, 'shops/shop_detail.html', {
         'shop': shop,
         'photo_groups': groups,
+        'photo_list': [p for ps in groups.values() for p in ps],   # the lightbox's order: group by group
+        'products': products, 'product_months': product_months,
+        'fe_orders': fe_orders, 'location': location,
         'sales': sales,
         'this_year': this_year,
         'year_total': sum(r.sales for r in sales if r.month.year == this_year),
@@ -394,6 +436,7 @@ def edit_shop(request, shop_id):
 
 
 @login_required(login_url='login')
+@require_POST   # never by a link: one sent to a Manager would delete the client when opened
 def delete_shop(request, shop_id):
     shop = get_object_or_404(Shop, id=shop_id)
     shop.delete()
@@ -903,6 +946,7 @@ def edit_business(request, biz_id):
 
 
 @login_required(login_url='login')
+@require_POST
 def delete_business(request, biz_id):
     biz = get_object_or_404(Business, id=biz_id)
     biz.delete()

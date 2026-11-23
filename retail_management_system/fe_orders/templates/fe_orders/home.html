@@ -1,43 +1,95 @@
 {% extends 'fe_orders/fe_base.html' %}
+{% load sms_ui %}
 {% block extra_css %}
 <style>
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .tile { display: flex; flex-direction: column; justify-content: space-between; min-height: 210px; padding: 26px; border-radius: 22px;
-          color: #fff; text-decoration: none; box-shadow: 0 10px 28px rgba(15,23,42,.14); transition: transform .08s; position: relative; }
+  .hello { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .tile { display: flex; flex-direction: column; justify-content: space-between; min-height: 190px; padding: 24px; border-radius: 22px; overflow: hidden;
+          color: #fff; text-decoration: none; box-shadow: 0 14px 30px -14px rgba(20,36,58,.55); transition: transform .12s, box-shadow .2s; position: relative; }
+  .tile::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255,255,255,.08); }
+  .tile:hover { box-shadow: 0 20px 36px -14px rgba(20,36,58,.6); }
   .tile:active { transform: scale(.98); }
-  .tile .icon { font-size: 54px; line-height: 1; }
-  .tile .label { font-size: 28px; font-weight: 800; margin-top: 18px; }
+  .tile .icon { width: 54px; height: 54px; border-radius: 16px; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+  .tile .label { font-size: 26px; font-weight: 800; margin-top: 18px; letter-spacing: -.02em; }
   .tile .hint { font-size: 15px; opacity: .85; margin-top: 4px; }
-  .tile .count { position: absolute; top: 22px; right: 22px; background: rgba(255,255,255,.95); color: var(--primary);
-                 font-weight: 800; font-size: 16px; border-radius: 999px; padding: 6px 14px; }
-  .t-order  { background: linear-gradient(135deg, #0EA5E9, #0369A1); }
-  .t-atlas  { background: linear-gradient(135deg, #16A34A, #166534); }
-  .t-orders { background: linear-gradient(135deg, #1E293B, #0F172A); }
-  .t-issues { background: linear-gradient(135deg, #F59E0B, #B45309); }
-  @media (max-width: 640px) { .tiles { grid-template-columns: 1fr; } .tile { min-height: 150px; } }
+  .tile .count { position: absolute; top: 22px; right: 22px; z-index: 1; background: rgba(255,255,255,.95); color: var(--primary);
+                 font-weight: 800; font-size: 15px; border-radius: 999px; padding: 6px 14px; }
+  .t-order  { background: linear-gradient(135deg, #2457A7, #14243A); }
+  .t-atlas  { background: linear-gradient(135deg, #0F9D8A, #0A5F54); }
+  .t-orders { background: linear-gradient(135deg, #1C3352, #0D1828); }
+  .t-issues { background: linear-gradient(135deg, #C8A45D, #8A6A2C); }
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 6px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; text-decoration: none; color: inherit; }
+  .stat b { display: block; font-size: 26px; letter-spacing: -.03em; margin-top: 4px; }
+  .stat-l { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 6px; }
+  .stat-l::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .recent > a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
+  .recent > a:last-of-type { border-bottom: none; }
+  .recent .nm { font-weight: 700; font-size: 16px; }
+  .recent .mt { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  @media (max-width: 640px) {
+    .tiles { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .tile { min-height: 150px; padding: 18px; border-radius: 18px; }
+    .tile .label { font-size: 19px; margin-top: 14px; }
+    .tile .hint { display: none; }
+    .tile .icon { width: 46px; height: 46px; }
+    .tile .count { top: 14px; right: 14px; font-size: 12px; padding: 4px 10px; }
+    .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 </style>
 {% endblock %}
 {% block content %}
-<h1 class="page-title">Talofa, {{ user.first_name|default:user.username }} 👋</h1>
-<p class="page-sub">What would you like to do?</p>
+<div class="hello">
+  <div>
+    <h1 class="page-title">Talofa, {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="page-sub" style="margin:0">What would you like to do?</p>
+  </div>
+</div>
 <div class="tiles">
   <a class="tile t-order" href="{% url 'fe_place_order' %}">
-    <span class="icon">🛒</span>
+    <span class="icon">{% ui_icon "cart" 28 %}</span>
     <div><div class="label">Place Order</div><div class="hint">Pick a shop, add products, send it in</div></div>
   </a>
   <a class="tile t-atlas" href="{% url 'atlas' %}">
-    <span class="icon">🗺️</span>
+    <span class="icon">{% ui_icon "map" 28 %}</span>
     <div><div class="label">Ah Liki Atlas</div><div class="hint">Find shops on the map by territory</div></div>
   </a>
   <a class="tile t-orders" href="{% url 'fe_order_list' %}">
     {% if pending_orders %}<span class="count">{{ pending_orders }} pending</span>{% endif %}
-    <span class="icon">📋</span>
+    <span class="icon">{% ui_icon "clipboard" 28 %}</span>
     <div><div class="label">View Orders</div><div class="hint">{% if is_fe %}Your orders and their status{% else %}All FE orders{% endif %}</div></div>
   </a>
   <a class="tile t-issues" href="{% url 'fe_issue_list' %}">
     {% if open_issues %}<span class="count">{{ open_issues }} open</span>{% endif %}
-    <span class="icon">⚠️</span>
+    <span class="icon">{% ui_icon "alert" 28 %}</span>
     <div><div class="label">Issues</div><div class="hint">Report a fridge, stock or shop problem</div></div>
   </a>
+</div>
+
+<div class="stat-row" aria-label="{% if is_fe %}Your orders{% else %}FE orders{% endif %} by status">
+  {% for status, n in order_statuses %}
+  <a class="stat" href="{% url 'fe_order_list' %}?status={{ status }}" style="--c:{% if status == 'Pending' %}var(--warn){% elif status == 'Confirmed' %}var(--accent){% elif status == 'Delivered' %}var(--success){% else %}#A9B4C4{% endif %}">
+    <span class="stat-l">{{ status }}</span><b>{{ n }}</b>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card recent" style="margin-top:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+    <h2 class="card-title" style="margin:0">{% if is_fe %}My recent orders{% else %}Recent FE orders{% endif %}</h2>
+    <a href="{% url 'fe_order_list' %}" style="font-size:14px;font-weight:700;color:var(--accent);text-decoration:none">See all →</a>
+  </div>
+  {% for o in recent_orders %}
+  <a href="{% url 'fe_order_detail' o.pk %}">
+    <div style="min-width:0"><div class="nm">{{ o.shop.name }}</div><div class="mt">{{ o.number }} · {{ o.item_count }} unit{{ o.item_count|pluralize }} · {{ o.created_at|timesince }} ago</div></div>
+    <span class="status s-{{ o.status }}">{{ o.status }}</span>
+  </a>
+  {% empty %}
+  <div class="empty" style="padding:26px 10px">No orders yet. Tap <b>Place Order</b> to send your first one.</div>
+  {% endfor %}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+    <span class="muted" style="font-size:13px;font-weight:600;margin-right:4px">Issues:</span>
+    {% for status, n in issue_statuses %}<a href="{% url 'fe_issue_list' %}?status={{ status }}" class="status s-{{ status|cut:' Progress' }}" style="text-decoration:none">{{ status }} {{ n }}</a>{% endfor %}
+  </div>
 </div>
 {% endblock %}

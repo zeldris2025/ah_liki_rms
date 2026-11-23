@@ -1,38 +1,51 @@
-<!DOCTYPE html>
+{% load static sms_ui %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Ah Liki FE{% endblock %}</title>
+  <meta name="theme-color" content="#14243A">
+  <link rel="icon" href="{% static 'imgs/ahliki_logo.png' %}">
   <style>
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+                 src: url('{% static 'vendor/fonts/inter-latin-wght-normal.woff2' %}') format('woff2'); }
     :root {
-      --primary: #0F172A; --primary2: #1E293B; --accent: #0EA5E9; --surface: #F1F5F9; --card: #FFFFFF;
-      --muted: #64748B; --border: #E2E8F0; --success: #16A34A; --danger: #DC2626; --warn: #D97706;
+      --primary: #14243A; --primary2: #1C3352; --accent: #2457A7; --gold: #C8A45D; --surface: #F4F6FA; --card: #FFFFFF;
+      --muted: #64748B; --border: #E3E8F0; --success: #0F9D8A; --danger: #C9372C; --warn: #B7791F;
+      --ease: cubic-bezier(.22,.8,.26,1);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--surface); color: #1F2937; font-size: 16px; }
+    body { margin: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; background: var(--surface); color: #172B4D; font-size: 16px; -webkit-font-smoothing: antialiased; }
     a { color: inherit; }
-    .topbar { background: var(--primary); color: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 20px; position: sticky; top: 0; z-index: 50; }
+    .topbar { background: radial-gradient(80% 160% at 100% 0%, rgba(58,111,196,.45) 0%, transparent 60%), linear-gradient(135deg, #14243A, #1C3352);
+              color: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 20px; position: sticky; top: 0; z-index: 50;
+              box-shadow: 0 6px 20px -10px rgba(20,36,58,.6); border-bottom: 1px solid rgba(200,164,93,.35); }
+    .topbar .logo { width: 36px; height: 36px; border-radius: 10px; background: #fff; display: grid; place-items: center; flex-shrink: 0; }
+    .topbar .logo img { width: 28px; height: 28px; object-fit: contain; }
     .topbar .brand { font-weight: 700; font-size: 18px; text-decoration: none; display: flex; flex-direction: column; line-height: 1.15; }
-    .topbar .brand small { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .topbar .brand small { color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
     .topbar .spacer { flex: 1; }
     .topbar .user { color: rgba(255,255,255,.7); font-size: 14px; }
-    .tb-btn { background: rgba(255,255,255,.12); color: #fff; text-decoration: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+    .tb-btn { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none; border-radius: 10px; padding: 9px 14px; font-size: 14px; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
     .tb-btn:active { background: rgba(255,255,255,.25); }
     .wrap { max-width: 1100px; margin: 0 auto; padding: 22px 18px 120px; }
     .page-title { font-size: 24px; font-weight: 700; color: var(--primary); margin: 0 0 4px; }
     .page-sub { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
     .head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(20,36,58,.05), 0 1px 3px rgba(20,36,58,.04); }
+    .wrap > * { animation: fe-rise .4s var(--ease) both; }
+    @keyframes fe-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .card-title { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 12px; padding: 14px 22px; font-size: 17px; font-weight: 700; cursor: pointer; text-decoration: none; min-height: 52px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 14px; padding: 14px 22px; font-size: 17px; font-weight: 700; cursor: pointer; text-decoration: none; min-height: 52px; transition: transform .12s, box-shadow .15s, filter .15s; }
+    .btn:active { transform: scale(.98); }
+    .btn-primary, .btn-accent, .btn-success { box-shadow: 0 6px 16px -8px rgba(20,36,58,.55); }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-light { background: #fff; color: var(--primary); border: 2px solid var(--border); }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
     .input, select.input, textarea.input { width: 100%; font-size: 18px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 12px; background: #fff; color: var(--primary); outline: none; font-family: inherit; }
-    .input:focus { border-color: var(--accent); }
+    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(36,87,167,.14); }
     label.lbl { display: block; font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .pills { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -44,18 +57,31 @@
     .tbl tr.link { cursor: pointer; }
     .tbl tr.link:active td { background: #F0F9FF; }
     .status { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
-    .s-Pending, .s-Open { background: #FEF3C7; color: #92400E; }
-    .s-Confirmed, .s-In { background: #DBEAFE; color: #1E40AF; }
-    .s-Delivered, .s-Resolved { background: #DCFCE7; color: #166534; }
-    .s-Cancelled { background: #F1F5F9; color: #475569; }
+    .s-Pending, .s-Open { background: #FBF1DE; color: #8A5A12; }
+    .s-Confirmed, .s-In { background: #E8EFFA; color: #1C4485; }
+    .s-Delivered, .s-Resolved { background: #E2F5F2; color: #0A6B5E; }
+    .s-Cancelled { background: #EEF1F6; color: #3B4B66; }
+    .status::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .8; margin-right: 6px; vertical-align: 1px; }
+    /* Bottom navigation on phones: the four jobs a field executive does, one thumb away */
+    .bottom-nav { display: none; }
     .msg { border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; font-weight: 600; }
     .msg-success { background: #DCFCE7; color: #166534; }
     .msg-error { background: #FEE2E2; color: #991B1B; }
     .muted { color: var(--muted); }
     .empty { text-align: center; color: var(--muted); padding: 40px 10px; font-size: 17px; }
+    @media (prefers-reduced-motion: reduce) { .wrap > * { animation: none; } }
     @media (max-width: 640px) {
       .grid2 { grid-template-columns: 1fr; }
-      .topbar .user { display: none; }
+      .topbar .user, .topbar .tb-home { display: none; }
+      .topbar { padding: 10px 14px; }
+      body.has-bottom-nav .wrap { padding-bottom: 110px; }
+      .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+                    background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+                    border-top: 1px solid var(--border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px -12px rgba(20,36,58,.25); }
+      .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border-radius: 12px; text-decoration: none;
+                      color: var(--muted); font-size: 11.5px; font-weight: 600; min-height: 52px; justify-content: center; }
+      .bottom-nav a.on { color: var(--accent); background: #E8EFFA; }
+      .bottom-nav a.cta { color: #fff; background: var(--accent); box-shadow: 0 6px 16px -6px rgba(36,87,167,.7); }
       .tbl .hide-sm { display: none; }
     }
   </style>
@@ -63,17 +89,27 @@
 </head>
 <body>
 <header class="topbar">
+  <span class="logo"><img src="{% static 'imgs/ahliki_logo.png' %}" alt=""></span>
   <a class="brand" href="{% url 'fe_home' %}"><small>Ah Liki Wholesale</small>FE Ordering</a>
   <span class="spacer"></span>
   {% if not is_fe %}<a class="tb-btn" href="{% url 'dashboard' %}">← Dashboard</a>{% endif %}
-  {% if request.resolver_match.url_name != 'fe_home' %}<a class="tb-btn" href="{% url 'fe_home' %}">🏠 Home</a>{% endif %}
-  <span class="user">👤 {{ user.username }}</span>
+  {% if request.resolver_match.url_name != 'fe_home' %}<a class="tb-btn tb-home" href="{% url 'fe_home' %}">{% ui_icon "home" 16 %} Home</a>{% endif %}
+  <span class="user">{{ user.username }}</span>
   <a class="tb-btn" href="{% url 'logout' %}">Logout</a>
 </header>
 <main class="wrap">
   {% for m in messages %}<div class="msg msg-{{ m.tags }}">{{ m }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
+{% with n=request.resolver_match.url_name %}{% if n != 'fe_place_order' %}
+<nav class="bottom-nav" aria-label="FE menu">
+  <a href="{% url 'fe_home' %}" class="{% if n == 'fe_home' %}on{% endif %}">{% ui_icon "home" 21 %}Home</a>
+  <a href="{% url 'fe_place_order' %}" class="cta">{% ui_icon "cart" 21 %}Order</a>
+  <a href="{% url 'fe_order_list' %}" class="{% if n == 'fe_order_list' or n == 'fe_order_detail' %}on{% endif %}">{% ui_icon "clipboard" 21 %}Orders</a>
+  <a href="{% url 'fe_issue_list' %}" class="{% if n == 'fe_issue_list' or n == 'fe_report_issue' %}on{% endif %}">{% ui_icon "alert" 21 %}Issues</a>
+</nav>
+<script>document.body.classList.add('has-bottom-nav');</script>
+{% endif %}{% endwith %}
 {% block extra_js %}{% endblock %}
 </body>
 </html>

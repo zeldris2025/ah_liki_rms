@@ -15,7 +15,9 @@ from .models import SAMOA_BOUNDS, CompanyLocation, ShopLocation
 UNASSIGNED = 'Unassigned'
 
 
-def _shop_payload(shop):
+def _shop_payload(shop, details=False):
+    """One client on the map. details=True adds what only the office levels may see on a client's page (customer code,
+    type and photos); Finance, Social, staff with no access level and field executives get the map as before."""
     loc = getattr(shop, 'atlas_location', None)
     if loc:
         lat, lng, manual = float(loc.latitude), float(loc.longitude), True
@@ -39,6 +41,17 @@ def _shop_payload(shop):
         'manual':    manual,
         'url':       reverse('shop_detail', args=[shop.id]),
         'pin_url':   reverse('atlas_shop_location', args=[shop.id]),
+        **(_details(shop) if details else {}),
+    }
+
+
+def _details(shop):
+    photos = list(shop.photos.all())   # prefetched by the page
+    return {
+        'code':   shop.customer_code or '',
+        'type':   shop.customer_type or '',
+        'photos': [{'url': p.image.url, 'note': p.note} for p in photos[:4]],
+        'photo_count': len(photos),
     }
 
 
@@ -62,7 +75,12 @@ def _company_payload(user):
 
 @login_required(login_url='login')
 def atlas(request):
-    shops = [_shop_payload(s) for s in Shop.objects.select_related('atlas_location').order_by('name')]
+    read_only = any(getattr(request, f, False) for f in ('is_finance', 'is_social', 'is_viewer'))
+    details = not read_only and not request.is_fe   # Sales, Marketing and Managers, who can open the client pages
+    qs = Shop.objects.select_related('atlas_location').order_by('name')
+    if details:
+        qs = qs.prefetch_related('photos')
+    shops = [_shop_payload(s, details) for s in qs]
     territories = [code for code, _ in Shop.TERRITORY_CHOICES]
     if any(s['territory'] == UNASSIGNED for s in shops):
         territories.append(UNASSIGNED)
@@ -76,7 +94,8 @@ def atlas(request):
             'bounds':      SAMOA_BOUNDS,
             'is_fe':       request.is_fe,
             # Finance, Social and staff with no access level look but don't touch
-            'read_only':   any(getattr(request, f, False) for f in ('is_finance', 'is_social', 'is_viewer')),
+            'read_only':   read_only,
+            'details':     details,
             'order_url':   reverse('fe_place_order'),
         },
     })
