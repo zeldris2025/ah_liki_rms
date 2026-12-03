@@ -80,6 +80,21 @@ def top_products(shop_ids, year, limit=10):
     return [{'code': r['product_code'], 'name': r['name'], 'value': float(r['total'])} for r in rows]
 
 
+def type_shares(shop_ids, types, year, months):
+    """Sales per customer type over some months of a year, with each type's % of the total, biggest first.
+    The rep's types with no sales are kept, last, at 0%."""
+    totals = dict.fromkeys(types, 0)
+    months = list(months)
+    if months:
+        for r in (MonthlySales.objects.filter(month__year=year, month__month__in=months, shop_id__in=shop_ids)
+                  .values('shop__customer_type').annotate(total=Sum('sales'))):
+            totals[r['shop__customer_type']] = r['total'] or 0
+    total = sum(totals.values())
+    rows = [{'type': t, 'total': v, 'pct': round(float(v) / float(total) * 100, 1) if total else 0}
+            for t, v in sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))]
+    return {'rows': rows, 'total': total}
+
+
 def year_summary(year, today=None):
     """Actual and target per month for each manager, plus the figures for their card."""
     today = today or date.today()
@@ -102,6 +117,10 @@ def year_summary(year, today=None):
         for r in (MonthlySales.objects.filter(month__year=year - 1, shop_id__in=ids[m['key']])
                   .values('month').annotate(total=Sum('sales'))):
             previous[r['month'].month - 1] = r['total']
+        previous2 = [None] * 12   # two years back, the third set of bars on the rep's graph
+        for r in (MonthlySales.objects.filter(month__year=year - 2, shop_id__in=ids[m['key']])
+                  .values('month').annotate(total=Sum('sales'))):
+            previous2[r['month'].month - 1] = r['total']
         done = range(current_month)   # months that have started this year
         ytd_actual = sum(actual[i] or 0 for i in done)
         # Compare like with like: only months that have a target count towards the YTD %
@@ -110,23 +129,19 @@ def year_summary(year, today=None):
         ytd_actual_on_target = sum(actual[i] or 0 for i in targeted)
         # last year's sales over the same months the YTD actual counts, the financial target on the All table
         ytd_previous = sum(previous[i] or 0 for i in (targeted if ytd_target else done))
-        month_i = current_month - 1
         top = (MonthlySales.objects.filter(month__year=year, shop_id__in=ids[m['key']])
                .values('shop_id', 'shop__name').annotate(total=Sum('sales')).order_by('-total')[:5])
-        # Each customer type's share of the rep's sales this year, biggest first; types with no sales come last at 0%
-        type_totals = dict.fromkeys(types[m['key']], 0)
-        for r in (MonthlySales.objects.filter(month__year=year, shop_id__in=ids[m['key']])
-                  .values('shop__customer_type').annotate(total=Sum('sales'))):
-            type_totals[r['shop__customer_type']] = r['total'] or 0
-        type_sum = sum(type_totals.values())
-        by_type = [{'type': t, 'total': v, 'pct': round(float(v) / float(type_sum) * 100, 1) if type_sum else 0}
-                   for t, v in sorted(type_totals.items(), key=lambda kv: (-kv[1], kv[0]))]
+        # Each customer type's share of the rep's sales: the current month (shown first) and year to date
+        month_i = current_month - 1
+        by_type_month = type_shares(ids[m['key']], types[m['key']], year, [month_i + 1] if month_i >= 0 else [])
+        by_type_ytd = type_shares(ids[m['key']], types[m['key']], year, range(1, current_month + 1))
         summary.append({
             **m,
-            'by_type': by_type,
-            'by_type_total': type_sum,
+            'by_type_month': by_type_month,
+            'by_type_ytd': by_type_ytd,
             'actual': actual,
             'previous': previous,
+            'previous2': previous2,
             'target': targets[m['key']],
             'client_count': len(ids[m['key']]),
             'client_ids': ids[m['key']],

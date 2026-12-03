@@ -611,12 +611,16 @@ def corporate_sales(request):
     # A rep sees only their own stream in full; the cards on top show everyone's % of this month's target
     own = corporate.own_rep_key(request.user)
     managers = [m for m in everyone if m['key'] == own] if own else everyone
+    for m in managers:   # the Sales by customer type switch: the current month first, then year to date
+        m['type_periods'] = [('month', m['month_label'], m['by_type_month']),
+                             ('ytd', f"Year to date · {m['ytd_months']}" if m['ytd_months'] else 'Year to date', m['by_type_ytd'])]
     month_cards = [{'key': m['key'], 'name': m['name'], 'color': m['color'], 'streams': m['streams'],
                     'month_label': m['month_label'], 'month_pct': m['month_pct'], 'is_me': m['key'] == own}
                    for m in everyone]
     chart = [{'key': m['key'], 'name': m['name'], 'color': m['color'],
               'actual': [float(v) if v is not None else None for v in m['actual']],
               'previous': [float(v) if v is not None else None for v in m['previous']],
+              'previous2': [float(v) if v is not None else None for v in m['previous2']],
               'target': [float(v) if v is not None else None for v in m['target']],
               # Top 10 products: all the rep's clients, and each of their top clients (picked by clicking one)
               'products': {'all': corporate.top_products(m['client_ids'], year),

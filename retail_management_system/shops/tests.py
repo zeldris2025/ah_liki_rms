@@ -1,5 +1,6 @@
 from decimal import Decimal
 import csv
+import json
 from datetime import date, timedelta
 
 from django.contrib.auth.models import User
@@ -435,11 +436,32 @@ class CorporateManagerPageTests(TestCase):
     def test_corporate_sales_shows_each_customer_types_share(self):
         r = self.client.get(reverse('corporate_sales'), {'year': 2026})
         ruth = next(m for m in r.context['managers'] if m['key'] == 'ruth')
-        self.assertEqual(ruth['by_type_total'], 9000)
-        self.assertEqual([(t['type'], t['total'], t['pct']) for t in ruth['by_type']],
+        # Year to date: every month of 2026 so far
+        self.assertEqual(ruth['by_type_ytd']['total'], 9000)
+        self.assertEqual([(t['type'], t['total'], t['pct']) for t in ruth['by_type_ytd']['rows']],
                          [('Government / Ministries', 7000, 77.8), ('Laundromats', 2000, 22.2)])
         self.assertContains(r, 'Sales by customer type · 2026')
         self.assertContains(r, 'width:77.8%')
+        # The current month shows first; the Year to Date button switches to the total
+        self.assertContains(r, 'id="types-ruth-month">')
+        self.assertContains(r, 'id="types-ruth-ytd" hidden>')
+        self.assertContains(r, 'data-tperiod="ytd"')
+
+    def test_customer_type_shares_for_one_month(self):
+        from .corporate import type_shares
+        shares = type_shares([self.mof.id, self.laundry.id], ['Government / Ministries', 'Laundromats'], 2026, [3])
+        self.assertEqual(shares['total'], 8000)
+        self.assertEqual([(t['type'], t['pct']) for t in shares['rows']],
+                         [('Government / Ministries', 75.0), ('Laundromats', 25.0)])
+
+    def test_rep_graph_shows_three_years(self):
+        from .models import MonthlySales
+        MonthlySales.objects.create(shop=self.mof, month=date(2025, 3, 1), sales=5000)
+        MonthlySales.objects.create(shop=self.mof, month=date(2024, 3, 1), sales=4000)
+        r = self.client.get(reverse('corporate_sales'), {'year': 2026})
+        ruth = next(m for m in json.loads(r.context['chart_data'])['managers'] if m['key'] == 'ruth')
+        self.assertEqual((ruth['actual'][2], ruth['previous'][2], ruth['previous2'][2]), (8000, 5000, 4000))
+        self.assertContains(r, 'Monthly sales · 2026 vs 2025 vs 2024')
 
     def test_clients_sorted_by_sales_with_filters_and_search(self):
         r = self.get()

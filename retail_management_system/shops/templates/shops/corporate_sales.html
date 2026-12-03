@@ -393,8 +393,8 @@
 
         <div class="cs-chart">
           <div class="cs-chart-top">
-            <div class="cs-chart-title">Monthly sales · {{ year }} vs {{ year|add:-1 }} · and target</div>
-            <div class="cs-legend"><span><i style="background:{{ m.color }}"></i>{{ year }}</span><span><i style="background:#CBD5E1"></i>{{ year|add:-1 }}</span><span><i class="line"></i>Target</span></div>
+            <div class="cs-chart-title">Monthly sales · {{ year }} vs {{ year|add:-1 }} vs {{ year|add:-2 }} · and target</div>
+            <div class="cs-legend"><span><i style="background:{{ m.color }}"></i>{{ year }}</span><span><i style="background:#CBD5E1"></i>{{ year|add:-1 }}</span><span><i style="background:#E2E8F0;box-shadow:inset 0 0 0 1px #94A3B8"></i>{{ year|add:-2 }}</span><span><i class="line"></i>Target</span></div>
           </div>
           <div class="cs-canvas"><canvas id="chart-{{ m.key }}" role="img"
                aria-label="{{ m.name }}: actual sales against target for each month of {{ year }}"></canvas></div>
@@ -453,22 +453,37 @@
           <div class="cs-chart-top">
             <div>
               <div class="cs-chart-title">Sales by customer type · {{ year }}</div>
-              <div class="cs-sub" style="font-size:12px">Each type’s share of {{ m.name }}’s total{% if m.by_type_total %} of {{ m.by_type_total|floatformat:"2g" }} WST{% endif %}</div>
+              <div class="cs-sub" style="font-size:12px">Each type’s share of {{ m.name }}’s total</div>
             </div>
-          </div>
-          {% if m.by_type_total %}
-          <div role="list" aria-label="{{ m.name }}: share of sales by customer type, {{ year }}">
-            {% for t in m.by_type %}
-            <div class="cs-trow" role="listitem">
-              <span class="cs-tname" title="{{ t.type }}">{{ t.type }}</span>
-              <span class="cs-ttrack" aria-hidden="true"><span style="width:{{ t.pct|stringformat:'s' }}%"></span></span>
-              <span class="cs-tval">{{ t.total|floatformat:"2g" }}</span>
-              <span class="cs-tpct">{{ t.pct }}%</span>
+            {% if m.month_label %}
+            <div class="cs-period" role="group" aria-label="Period for sales by customer type">
+              <button type="button" data-tperiod="month" data-rep="{{ m.key }}" aria-pressed="true">{{ m.month_label }}</button>
+              <button type="button" data-tperiod="ytd" data-rep="{{ m.key }}" aria-pressed="false">Year to Date{% if m.ytd_months %} · {{ m.ytd_months }}{% endif %}</button>
             </div>
-            {% endfor %}
+            {% endif %}
           </div>
+          {% if not m.month_label %}
+          <div class="cs-pempty">{{ year }} hasn’t started yet.</div>
           {% else %}
-          <div class="cs-pempty">No sales recorded for {{ m.name }}’s customer types in {{ year }} yet.</div>
+          {% for key, label, bt in m.type_periods %}
+          <div class="cs-tperiod" id="types-{{ m.key }}-{{ key }}"{% if key != 'month' %} hidden{% endif %}>
+            {% if bt.total %}
+            <div class="cs-sub" style="font-size:12px;margin-bottom:6px">{{ label }} · total {{ bt.total|floatformat:"2g" }} WST</div>
+            <div role="list" aria-label="{{ m.name }}: share of sales by customer type, {{ label }}">
+              {% for t in bt.rows %}
+              <div class="cs-trow" role="listitem">
+                <span class="cs-tname" title="{{ t.type }}">{{ t.type }}</span>
+                <span class="cs-ttrack" aria-hidden="true"><span style="width:{{ t.pct|stringformat:'s' }}%"></span></span>
+                <span class="cs-tval">{{ t.total|floatformat:"2g" }}</span>
+                <span class="cs-tpct">{{ t.pct }}%</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="cs-pempty">No sales recorded for {{ m.name }}’s customer types in {{ label }} yet.</div>
+            {% endif %}
+          </div>
+          {% endfor %}
           {% endif %}
         </div>
 
@@ -565,11 +580,12 @@
   function wst(v) { return 'WST ' + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   var thisMonth = D.currentMonth;   // index of the month in progress, or -1
   var PREV_COLOR = '#CBD5E1';
+  var PREV2_COLOR = '#E2E8F0';
   var hasData = function (arr) { return arr.some(function (v) { return v != null; }); };
-  function yoyLine(a, p) {   // ' +12.3% vs Nov 2025', or nothing when either year is missing
+  function yoyLine(a, p, back) {   // ' +12.3% vs 2025', or nothing when either year is missing
     if (a == null || !p) return null;
     var pct = (a - p) / Math.abs(p) * 100;
-    return ' ' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% vs ' + (D.year - 1);
+    return ' ' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% vs ' + (D.year - (back || 1));
   }
   D.managers.forEach(function (m) {
     new Chart(document.getElementById('chart-' + m.key), {
@@ -582,7 +598,11 @@
             backgroundColor: m.actual.map(function (_, i) { return i === thisMonth ? m.color + 'A6' : m.color; }) },
           // last year's same month, beside this year's, so the trend between years shows
           { type: 'bar', label: String(D.year - 1), data: m.previous, order: 2, borderRadius: 6, maxBarThickness: 34,
-            backgroundColor: PREV_COLOR, hidden: !hasData(m.previous) }
+            backgroundColor: PREV_COLOR, hidden: !hasData(m.previous) },
+          // and the year before that, lighter still
+          { type: 'bar', label: String(D.year - 2), data: m.previous2, order: 3, borderRadius: 6, maxBarThickness: 34,
+            backgroundColor: PREV2_COLOR, borderColor: '#94A3B8', borderWidth: 1, borderSkipped: 'bottom',
+            hidden: !hasData(m.previous2) }
         ]
       },
       options: {
@@ -602,6 +622,8 @@
                 if (a != null && t) lines.push(' ' + Math.round(a / t * 100) + '% of target');
                 var y = yoyLine(a, m.previous[i]);
                 if (y) lines.push(y);
+                var y2 = yoyLine(a, m.previous2[i], 2);
+                if (y2) lines.push(y2);
                 return lines.length ? [''].concat(lines) : [];
               }
             }
@@ -995,6 +1017,19 @@
     });
     reset.addEventListener('click', function () { showProducts(null); });
     showProducts(null);
+  });
+
+  // ── Sales by customer type: the current month, or year to date ──
+  document.querySelectorAll('[data-tperiod]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var rep = b.getAttribute('data-rep'), key = b.getAttribute('data-tperiod');
+      document.querySelectorAll('[data-tperiod][data-rep="' + rep + '"]').forEach(function (o) {
+        o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      });
+      ['month', 'ytd'].forEach(function (k) {
+        document.getElementById('types-' + rep + '-' + k).hidden = k !== key;
+      });
+    });
   });
 
   // ── Slider ──────────────────────────────────────────────────────────
