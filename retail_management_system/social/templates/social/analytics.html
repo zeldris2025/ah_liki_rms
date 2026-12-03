@@ -16,11 +16,23 @@
   </div>
 </div>
 
-<nav class="so-filters" aria-label="Time range">
-  {% for key, label in ranges %}
-  <a href="?range={{ key }}" class="{% if key == range %}active{% endif %}"{% if key == range %} aria-current="page"{% endif %}>{{ label }}</a>
-  {% endfor %}
-</nav>
+<div class="so-filterbar">
+  <nav class="so-filters" aria-label="Time range">
+    {% for key, label in ranges %}
+    <a href="?range={{ key }}" class="{% if key == range %}active{% endif %}"{% if key == range %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if months %}
+  <form method="get" class="so-month">
+    <label for="so-month">Month</label>
+    <select id="so-month" name="month" class="sms-input" onchange="this.form.submit()">
+      <option value="">All months (use the range)</option>
+      {% for m in months %}<option value="{{ m.key }}" {% if m.key == month %}selected{% endif %}>{{ m.label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn-sms btn-outline-custom sm">Show</button></noscript>
+  </form>
+  {% endif %}
+</div>
 
 {% if not has_data %}
 <div class="sms-card so-empty">
@@ -36,7 +48,7 @@
   <div class="stat-card">
     <div class="stat-label">{{ t.label }} · all companies</div>
     <div class="stat-value" style="color:var(--primary)">{{ t.value|num }}</div>
-    <div class="stat-sub">{% if t.change %}{% include 'social/_delta.html' with change=t.change %} {{ range_label|lower }}{% else %}latest followers{% endif %}</div>
+    <div class="stat-sub">{% if t.change %}{% include 'social/_delta.html' with change=t.change %} {{ change_label }}{% else %}latest followers{% endif %}</div>
   </div>
   {% endfor %}
   <div class="stat-card">
@@ -47,31 +59,34 @@
 </div>
 
 <h3 class="so-section-title">Growth by company · {{ range_label }}</h3>
-<div class="so-charts">
+<div class="so-companies">
   {% for c in charts %}
-  <div class="sms-card so-chart">
+  <div class="sms-card so-chart so-company">
     <div class="so-chart-head">
-      <b style="color:var(--primary);font-size:14px">{{ c.name }}</b>
-      <div class="so-legend" aria-hidden="true">
-        <span><i style="background:#2a78d6"></i>Facebook</span>
-        <span><i style="background:#eb6834"></i>Instagram</span>
-      </div>
-      {% if c.labels %}<button type="button" class="so-png" data-png="{{ c.name }}" data-html2canvas-ignore title="Download {{ c.name }} chart as PNG">⬇ PNG</button>{% endif %}
+      <b style="color:var(--primary);font-size:15px">{{ c.name }}</b>
+      {% if c.labels %}<button type="button" class="so-png" data-png="{{ c.name }}" data-html2canvas-ignore title="Download {{ c.name }}’s graphs as PNG">⬇ PNG</button>{% endif %}
     </div>
-    {% if c.labels %}
-    <div class="so-chart-box"><canvas id="chart-{{ c.key }}" role="img" aria-label="{{ c.name }} Facebook and Instagram followers, {{ range_label|lower }}"></canvas></div>
-    {% else %}
-    <div class="so-chart-empty">No numbers in this range</div>
-    {% endif %}
+    <div class="so-pair">
+      {% for key, label, color in platforms %}
+      <div class="so-plat">
+        <div class="so-plat-title"><i style="background:{{ color }}"></i>{{ label }}</div>
+        {% if c.labels %}
+        <div class="so-chart-box"><canvas id="chart-{{ c.key }}-{{ key }}" role="img" aria-label="{{ c.name }} {{ label }} followers, {{ range_label }}"></canvas></div>
+        {% else %}
+        <div class="so-chart-empty">No numbers in this range</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
   </div>
   {% endfor %}
 </div>
 
 <div class="so-section-head">
-  <h3 class="so-section-title">Summary · change {{ range_label|lower }}</h3>
+  <h3 class="so-section-title">Summary · change {{ change_label }}</h3>
   <button type="button" class="so-png" data-png-target="summary-card" data-png="Summary" title="Download summary table as PNG">⬇ PNG</button>
 </div>
-<div class="sms-card" id="summary-card" data-png-title="Summary · change {{ range_label|lower }}" style="overflow-x:auto">
+<div class="sms-card" id="summary-card" data-png-title="Summary · change {{ change_label }}" style="overflow-x:auto">
   <table class="sms-table so-table">
     <thead>
       <tr><th>Company</th><th>Latest update</th>
@@ -101,6 +116,15 @@
   .so-chart-head .so-legend { margin-left: auto; }
   .so-section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
   .so-section-head .so-section-title { margin: 0; }
+  .so-filterbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .so-month { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+  .so-month label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .so-month select { min-width: 220px; }
+  .so-companies { display: grid; gap: 16px; margin-bottom: 24px; }
+  .so-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .so-plat-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+  .so-plat-title i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  @media (max-width: 700px) { .so-pair { grid-template-columns: 1fr; } .so-month { width: 100%; } .so-month select { flex: 1; min-width: 0; } }
   .so-png { font-size: 11px; font-weight: 600; color: var(--primary); background: #fff; border: 1px solid #E2E8F0; border-radius: 7px; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
   .so-png:hover { background: #F1F5F9; }
   .so-png:disabled { opacity: .6; cursor: wait; }
@@ -111,33 +135,33 @@
   var SERIES = [{key: 'facebook', label: 'Facebook', color: '#2a78d6'}, {key: 'instagram', label: 'Instagram', color: '#eb6834'}];
   var fmt = new Intl.NumberFormat('en-US');
   var charts = JSON.parse(document.getElementById('social-charts').textContent);
+  var tooltip = {backgroundColor: '#0F172A', padding: 10, boxPadding: 4, usePointStyle: true,
+                 callbacks: {label: function (ctx) { return ' ' + ctx.dataset.label + ': ' + (ctx.parsed.y == null ? '—' : fmt.format(ctx.parsed.y)); }}};
+  var axes = {
+    x: {grid: {display: false}, ticks: {color: '#6B7280', font: {size: 11}, maxRotation: 0, autoSkip: true, maxTicksLimit: 6}},
+    y: {grid: {color: '#EEF2F6'}, border: {display: false}, ticks: {color: '#6B7280', font: {size: 11},
+        callback: function (v) { return fmt.format(v); }}}
+  };
+  // Each company gets two graphs, Facebook and Instagram, each on its own axis
   charts.forEach(function (c) {
-    var canvas = document.getElementById('chart-' + c.key);
-    if (!canvas) return;
-    new Chart(canvas, {
-      type: 'line',
-      data: {
-        labels: c.labels,
-        datasets: SERIES.map(function (s) {
-          return {label: s.label, data: c[s.key], borderColor: s.color, backgroundColor: s.color,
-                  borderWidth: 2, pointRadius: c.labels.length > 40 ? 0 : 4, pointHoverRadius: 5,
-                  pointBorderColor: '#fff', pointBorderWidth: 2, tension: 0.25, spanGaps: true};
-        })
-      },
-      options: {
-        maintainAspectRatio: false,
-        interaction: {mode: 'index', intersect: false},
-        plugins: {
-          legend: {display: false},
-          tooltip: {backgroundColor: '#0F172A', padding: 10, boxPadding: 4, usePointStyle: true,
-                    callbacks: {label: function (ctx) { return ' ' + ctx.dataset.label + ': ' + (ctx.parsed.y == null ? '—' : fmt.format(ctx.parsed.y)); }}}
+    SERIES.forEach(function (sr) {
+      var canvas = document.getElementById('chart-' + c.key + '-' + sr.key);
+      if (!canvas) return;
+      new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: c.labels,
+          datasets: [{label: sr.label, data: c[sr.key], borderColor: sr.color, backgroundColor: sr.color + '1A', fill: true,
+                      borderWidth: 2, pointRadius: c.labels.length > 40 ? 0 : 4, pointHoverRadius: 5,
+                      pointBackgroundColor: sr.color, pointBorderColor: '#fff', pointBorderWidth: 2, tension: 0.25, spanGaps: true}]
         },
-        scales: {
-          x: {grid: {display: false}, ticks: {color: '#6B7280', font: {size: 11}, maxRotation: 0, autoSkip: true, maxTicksLimit: 6}},
-          y: {grid: {color: '#EEF2F6'}, border: {display: false}, ticks: {color: '#6B7280', font: {size: 11},
-              callback: function (v) { return fmt.format(v); }}}
+        options: {
+          maintainAspectRatio: false,
+          interaction: {mode: 'index', intersect: false},
+          plugins: {legend: {display: false}, tooltip: tooltip},
+          scales: {x: axes.x, y: Object.assign({}, axes.y, {beginAtZero: false, grace: '10%'})}
         }
-      }
+      });
     });
   });
 })();

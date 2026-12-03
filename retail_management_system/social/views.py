@@ -207,21 +207,45 @@ def download_template(request):
 @login_required(login_url='login')
 def analytics(request):
     """How each company's following has grown: Facebook and Instagram over time, and the change over the range.
-    ?range=90|180|365|all (days; 180 by default)."""
+    ?range=90|180|365|all (days; 180 by default), or ?month=YYYY-MM for one month's numbers and growth."""
     span = request.GET.get('range')
     if span not in dict(RANGES):
         span = '180'
     today = office_today()
-    since = None if span == 'all' else today - datetime.timedelta(days=int(span))
     counts = SocialCount.objects.all()
-    in_range = _by_company(counts.filter(date__gte=since) if since else counts)
+    # Every month from the first one with numbers up to this month, newest first, for the month dropdown.
+    # A month with nothing recorded yet is still listed, marked as such, so a late update is easy to spot.
+    recorded = set(counts.dates('date', 'month'))
+    months = []
+    if recorded:
+        d = today.replace(day=1)
+        while d >= min(recorded):
+            months.append({'key': f'{d:%Y-%m}', 'label': f'{d:%B %Y}' + ('' if d in recorded else ' · no numbers yet')})
+            d = (d - datetime.timedelta(days=1)).replace(day=1)
+    month = request.GET.get('month', '')
+    month_start = None
+    if month in {m['key'] for m in months}:
+        month_start = datetime.date.fromisoformat(month + '-01')
+        month_end = (month_start + datetime.timedelta(days=32)).replace(day=1) - datetime.timedelta(days=1)
+        range_label = f'{month_start:%B %Y}'
+        change_label = f'in {range_label}'
+        in_range = _by_company(counts.filter(date__range=(month_start, month_end)))
+        # the month's growth: its last update against the last one before the month began
+        summary = _summary(_by_company(counts.filter(date__lte=month_end)),
+                           since=month_start - datetime.timedelta(days=1))
+    else:
+        month = ''
+        range_label = dict(RANGES)[span]
+        change_label = range_label.lower()
+        since = None if span == 'all' else today - datetime.timedelta(days=int(span))
+        in_range = _by_company(counts.filter(date__gte=since) if since else counts)
+        summary = _summary(_by_company(counts), since=since or datetime.date.min)
 
     charts = []
     for key, name in COMPANIES:
         points = sorted(in_range.get(key, []), key=lambda c: c.date)
         charts.append({'key': key, 'name': name, 'labels': [f'{c.date:%d %b %Y}' for c in points],
                        'facebook': [c.facebook for c in points], 'instagram': [c.instagram for c in points]})
-    summary = _summary(_by_company(counts), since=since or datetime.date.min)
     totals = []
     for i, (platform, label) in enumerate(PLATFORMS):
         values = [r['platforms'][i]['value'] for r in summary if r['platforms'][i]['value'] is not None]
@@ -230,6 +254,9 @@ def analytics(request):
                        'change': {'n': sum(changes), 'pct': None} if changes else None})
     return render(request, 'social/analytics.html', {
         'summary': summary, 'totals': totals, 'charts': charts,
-        'ranges': RANGES, 'range': span, 'range_label': dict(RANGES)[span], 'status': _status(today),
+        # each company's two graphs, in this order and colour
+        'platforms': [('facebook', 'Facebook', '#2a78d6'), ('instagram', 'Instagram', '#eb6834')],
+        'ranges': RANGES, 'range': '' if month else span, 'range_label': range_label, 'change_label': change_label,
+        'months': months, 'month': month, 'status': _status(today),
         'has_data': counts.exists(),
     })

@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import datetime
 from datetime import timedelta
 
@@ -173,6 +174,35 @@ class SocialNumbersTests(TestCase):
         self.assertEqual(row['platforms'][0]['since'], {'n': 250, 'pct': 25.0})
         self.assertEqual(r.context['totals'][1]['value'], 260)
         self.assertContains(r, 'id="social-charts"')
+
+    def test_analytics_two_graphs_per_company_and_month_filter(self):
+        import datetime
+        SocialCount.objects.create(company='ink_pro', date=datetime.date(2026, 10, 31), facebook=900, instagram=150)
+        SocialCount.objects.create(company='ink_pro', date=datetime.date(2026, 11, 2), facebook=1000, instagram=200)
+        SocialCount.objects.create(company='farmer_joe', date=datetime.date(2026, 11, 7), facebook=3000, instagram=400)
+        SocialCount.objects.create(company='ink_pro', date=datetime.date(2026, 11, 30), facebook=1250, instagram=260)
+        SocialCount.objects.create(company='ink_pro', date=datetime.date(2026, 12, 5), facebook=9999, instagram=999)
+        r = self.client.get(reverse('social_analytics'), {'month': '2026-11'})
+        # Every month from the first recorded one to this month; months with nothing in yet are still listed
+        with patch('social.views.office_today', return_value=datetime.date(2027, 1, 15)):
+            months = self.client.get(reverse('social_analytics')).context['months']
+        self.assertEqual(months, [{'key': '2027-01', 'label': 'January 2027 · no numbers yet'},
+                                  {'key': '2026-12', 'label': 'December 2026'},
+                                  {'key': '2026-11', 'label': 'November 2026'},
+                                  {'key': '2026-10', 'label': 'October 2026'}])
+        self.assertContains(r, '<option value="2026-11" selected>November 2026</option>', html=True)
+        # Each company has its own Facebook and Instagram graphs, with November's update days only
+        ink = next(c for c in r.context['charts'] if c['key'] == 'ink_pro')
+        self.assertEqual(ink['labels'], ['02 Nov 2026', '30 Nov 2026'])
+        self.assertEqual((ink['facebook'], ink['instagram']), ([1000, 1250], [200, 260]))
+        self.assertContains(r, 'id="chart-ink_pro-facebook"')
+        self.assertContains(r, 'id="chart-ink_pro-instagram"')
+        # November's growth: the last update in November against the last one in October
+        row = next(s for s in r.context['summary'] if s['key'] == 'ink_pro')
+        self.assertEqual((row['platforms'][0]['value'], row['platforms'][0]['since']['n']), (1250, 350))
+        self.assertContains(r, 'Summary · change in November 2026')
+        # An unknown month falls back to the range
+        self.assertEqual(self.client.get(reverse('social_analytics'), {'month': '1999-01'}).context['month'], '')
 
 
 class SocialImportTests(TestCase):
