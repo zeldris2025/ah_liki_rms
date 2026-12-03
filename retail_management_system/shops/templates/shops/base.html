@@ -133,6 +133,12 @@
       <a href="{% url 'import_site_sales' %}" class="nav-item-custom nav-small {% if n == 'import_site_sales' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Sites Sales</span></a>
       <a href="{% url 'import_sponsorships' %}" class="nav-item-custom nav-small {% if n == 'import_sponsorships' %}active{% endif %}"><span class="nav-icon">{% ui_icon "upload" %}</span><span class="nav-text">Import Sponsorships</span></a>
       {% endif %}
+
+      <!-- Audit Log: Managers only -->
+      {% if access.audit %}
+      <div class="nav-section">Admin</div>
+      <a href="{% url 'audit_log' %}"           class="nav-item-custom {% if n == 'audit_log' %}active{% endif %}"><span class="nav-icon">{% ui_icon "shield" %}</span><span class="nav-text">Audit Log</span></a>
+      {% endif %}
       {% endif %}{# end of the non-HR, non-Product QTY Sales menu #}
       {% endwith %}
     </nav>

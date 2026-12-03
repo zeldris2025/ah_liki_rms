@@ -48,6 +48,7 @@ AREAS = {
                         'product_delete', 'product_import', 'product_template', 'product_export'},  # plus every fe_* URL
     'monthly_sales':   {'monthly_sales'},
     'analytics':       {'analytics'},   # Managers only
+    'audit':           {'audit_log'},   # the Audit Log: Managers only
     'social':          SOCIAL_URL_NAMES,   # Social #s and their analytics: Managers (and the Social level)
     'aj':              AJ_URL_NAMES,       # Product QTY Sales: Managers (and the Product QTY Sales level)
     'surveys':         {'survey_list', 'add_survey', 'survey_detail', 'edit_survey', 'delete_survey', 'survey_analysis',
@@ -63,8 +64,8 @@ AREAS = {
 
 BLOCKED = {
     SALES:     {'edit_clients', 'product_sales', 'promotions', 'sponsorships', 'fe_ordering',
-                'monthly_sales', 'surveys', 'reports', 'bulk_import', 'analytics', 'social', 'aj'},   # Insights = monthly sales, surveys, reports
-    MARKETING: {'edit_clients', 'corporate_sales', 'product_sales', 'monthly_sales', 'reports', 'bulk_import', 'analytics', 'social', 'aj'},
+                'monthly_sales', 'surveys', 'reports', 'bulk_import', 'analytics', 'social', 'aj', 'audit'},   # Insights = monthly sales, surveys, reports
+    MARKETING: {'edit_clients', 'corporate_sales', 'product_sales', 'monthly_sales', 'reports', 'bulk_import', 'analytics', 'social', 'aj', 'audit'},
     MANAGER:   set(),
 }
 

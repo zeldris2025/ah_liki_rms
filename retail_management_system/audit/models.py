@@ -2,7 +2,7 @@
 
 Every add, change and delete that a signed-in person makes (in the Django admin or on the SMS pages) is recorded
 with the fields that changed, their old and new values, and the page it was done from. See audit.signals for how
-the entries are made. Entries can't be added, edited or removed, not even in the admin.
+the entries are made. Entries can't be added or edited; only a superuser can delete them, in the admin panel.
 """
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType

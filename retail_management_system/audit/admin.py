@@ -6,7 +6,7 @@ from .models import AuditEntry
 
 @admin.register(AuditEntry)
 class AuditEntryAdmin(admin.ModelAdmin):
-    """Read-only: the log can be searched and filtered, never edited or emptied."""
+    """Read-only: the log can be searched and filtered, never edited. Only superusers can delete entries."""
     list_display = ('at', 'username', 'action_badge', 'model_name', 'object_repr', 'summary')
     list_filter = ('action', 'content_type', 'username', 'at')
     search_fields = ('username', 'object_repr', 'object_id', 'path')
@@ -49,4 +49,5 @@ class AuditEntryAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
-        return False
+        # Only superusers (the admins) may remove entries, and only here in the admin panel
+        return request.user.is_superuser

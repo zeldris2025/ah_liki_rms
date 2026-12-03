@@ -60,12 +60,68 @@ class AuditLogTests(TestCase):
         Employee.objects.create(company=self.fj, first_name='Script')
         self.assertFalse(AuditEntry.objects.exists())
 
-    def test_the_log_cant_be_edited(self):
+    def test_the_log_cant_be_edited_and_only_superusers_can_delete(self):
         self.client.post(reverse('admin:career_connect_employee_add'),
                          {'company': self.fj.pk, 'first_name': 'Y', 'status': 'active'})
         entry = AuditEntry.objects.first()
         self.assertEqual(self.client.get(reverse('admin:audit_auditentry_changelist')).status_code, 200)
-        self.assertEqual(self.client.get(reverse('admin:audit_auditentry_change', args=[entry.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('admin:audit_auditentry_add')).status_code, 403)
+        # A staff Manager who isn't a superuser, even with every audit permission, can't delete
+        from django.contrib.auth.models import Permission
+        manager = User.objects.create_user('mgr', password='pw-123456', is_staff=True)
+        manager.groups.add(Group.objects.get_or_create(name='Manager')[0])
+        manager.user_permissions.add(*Permission.objects.filter(content_type__app_label='audit'))
+        self.client.force_login(manager)
         self.client.post(reverse('admin:audit_auditentry_delete', args=[entry.pk]), {'post': 'yes'})
         self.assertTrue(AuditEntry.objects.filter(pk=entry.pk).exists())
-        self.assertEqual(self.client.get(reverse('admin:audit_auditentry_add')).status_code, 403)
+        # A superuser (an admin) can, in the admin panel
+        self.client.force_login(self.boss)
+        self.client.post(reverse('admin:audit_auditentry_delete', args=[entry.pk]), {'post': 'yes'})
+        self.assertFalse(AuditEntry.objects.filter(pk=entry.pk).exists())
+
+
+class AuditLogPageTests(TestCase):
+    """The Audit Log page on the Manager menu: who did what and when, read-only, Managers only."""
+
+    def setUp(self):
+        self.boss = User.objects.create_superuser('boss', 'boss@example.com', 'pw-123456')
+        self.client.force_login(self.boss)
+        self.fj = Company.objects.get(slug='farmer-joe')
+        self.client.post(reverse('admin:career_connect_employee_add'),
+                         {'company': self.fj.pk, 'first_name': 'Jane', 'last_name': 'Doe', 'status': 'active'})
+        jane = Employee.objects.get()
+        self.client.post(reverse('admin:career_connect_employee_change', args=[jane.pk]), {
+            'company': self.fj.pk, 'first_name': 'Jane', 'last_name': 'Smith', 'status': 'active'})
+
+    def test_lists_every_entry_with_who_when_and_changes(self):
+        r = self.client.get(reverse('audit_log'))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['page_obj'].paginator.count, 2)
+        self.assertContains(r, 'Audit Log')
+        self.assertContains(r, '<span class="al-badge changed">Changed</span>', html=True)
+        self.assertContains(r, '<span class="old">Doe</span>', html=True)
+        self.assertContains(r, '<span class="new">Smith</span>', html=True)
+        self.assertContains(r, reverse('audit_log'))   # the sidebar link
+        self.assertNotContains(r, 'method="post"')   # nothing on the page can change or delete an entry
+
+    def test_filters(self):
+        get = lambda **p: self.client.get(reverse('audit_log'), p).context['page_obj'].paginator.count
+        self.assertEqual(get(action='added'), 1)
+        self.assertEqual(get(action='deleted'), 0)
+        self.assertEqual(get(who='boss'), 2)
+        self.assertEqual(get(q='Smith'), 1)
+        self.assertEqual(get(start='2000-01-01', end='2000-01-02'), 0)
+        self.assertGreaterEqual(get(start='2000-01-01'), 2)
+
+    def test_managers_only(self):
+        for group in ('Sales', 'Marketing', 'HR', 'Social'):
+            u = User.objects.create_user(group.lower(), password='pw-123456')
+            u.groups.add(Group.objects.get_or_create(name=group)[0])
+            self.client.force_login(u)
+            r = self.client.get(reverse('audit_log'))
+            self.assertNotEqual(r.status_code, 200, group)
+            self.assertNotIn(b'al-badge', r.content, group)
+        manager = User.objects.create_user('mgr', password='pw-123456')
+        manager.groups.add(Group.objects.get_or_create(name='Manager')[0])
+        self.client.force_login(manager)
+        self.assertEqual(self.client.get(reverse('audit_log')).status_code, 200)

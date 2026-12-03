@@ -1,0 +1,109 @@
+{% extends 'shops/base.html' %}
+{% load tz sms_ui %}
+{% block content %}
+<style>
+  .al-filters { display:grid; grid-template-columns:2fr repeat(5, minmax(0, 1fr)) auto; gap:10px; align-items:end; }
+  .al-filters label { display:block; color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
+  .al-badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; }
+  .al-badge.added   { background:#DCFCE7; color:#15803D; }
+  .al-badge.changed { background:#DBEAFE; color:#1D4ED8; }
+  .al-badge.deleted { background:#FEE2E2; color:#B91C1C; }
+  .al-when { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .al-when small { display:block; color:var(--muted); }
+  .al-changes summary { cursor:pointer; color:var(--accent); font-size:12px; font-weight:600; list-style:none; }
+  .al-changes summary::-webkit-details-marker { display:none; }
+  .al-changes table { margin-top:6px; font-size:12px; border-collapse:collapse; }
+  .al-changes th, .al-changes td { padding:3px 10px 3px 0; vertical-align:top; text-align:left; }
+  .al-changes th { color:var(--text-secondary); font-weight:600; white-space:nowrap; }
+  .al-changes .old { color:#B91C1C; text-decoration:line-through; text-decoration-color:#FCA5A5; }
+  .al-changes .new { color:#15803D; }
+  .al-changes td { max-width:340px; overflow-wrap:anywhere; }
+  .al-note { display:flex; gap:8px; align-items:center; color:var(--muted); font-size:12px; margin-bottom:14px; }
+  @media (max-width: 1100px) { .al-filters { grid-template-columns:repeat(2, minmax(0, 1fr)); } .al-filters .wide { grid-column:1 / -1; } }
+</style>
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Audit Log</h2>
+    <p class="page-sub">Everything added, changed or deleted in the system: when, by whom, and what changed.</p>
+  </div>
+</div>
+
+<div class="al-note">{% ui_icon "shield" 14 %}<span>Read-only. Entries are kept permanently; only an admin can remove them, from the admin panel. Times are Samoa time.</span></div>
+
+<form method="get" class="sms-card" style="padding:14px 16px;margin-bottom:16px">
+  <div class="al-filters">
+    <div class="wide"><label for="q">Search</label>
+      <input class="sms-input" id="q" name="q" value="{{ f.q }}" placeholder="Item, person or page…"></div>
+    <div><label for="action">Action</label>
+      <select class="sms-input" id="action" name="action" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for key, label in actions %}<option value="{{ key }}" {% if f.action == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div><label for="who">By</label>
+      <select class="sms-input" id="who" name="who" onchange="this.form.submit()">
+        <option value="">Everyone</option>
+        {% for p in people %}<option value="{{ p }}" {% if f.who == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select></div>
+    <div><label for="what">What</label>
+      <select class="sms-input" id="what" name="what" onchange="this.form.submit()">
+        <option value="">Everything</option>
+        {% for pk, label in kinds %}<option value="{{ pk }}" {% if f.what == pk|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div><label for="start">From</label>
+      <input type="date" class="sms-input" id="start" name="start" value="{{ f.start }}" onchange="this.form.submit()"></div>
+    <div><label for="end">To</label>
+      <input type="date" class="sms-input" id="end" name="end" value="{{ f.end }}" onchange="this.form.submit()"></div>
+    <div style="display:flex;gap:6px">
+      <button class="btn-sms btn-primary-custom">Search</button>
+      {% if is_filtered %}<a href="{% url 'audit_log' %}" class="btn-sms btn-outline-custom">Clear</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="sms-card" style="overflow-x:auto">
+  {% if page_obj %}
+  <table class="sms-table">
+    <thead><tr><th>Date &amp; time</th><th>By</th><th>Action</th><th>What</th><th>Item</th><th>Changes</th></tr></thead>
+    <tbody>
+      {% timezone tz %}
+      {% for e in page_obj %}
+      <tr>
+        <td class="al-when">{{ e.at|date:"D j M Y" }}<small>{{ e.at|date:"g:i:s a" }}</small></td>
+        <td style="font-weight:600;color:var(--primary)">{{ e.username }}</td>
+        <td><span class="al-badge {{ e.action }}">{{ e.get_action_display }}</span></td>
+        <td style="color:var(--text-secondary);white-space:nowrap">{{ e.model_name }}</td>
+        <td style="min-width:160px">{{ e.object_repr }}{% if e.object_id %} <span style="color:var(--muted);font-size:11px">#{{ e.object_id }}</span>{% endif %}
+          {% if e.path %}<div style="color:var(--muted);font-size:11px" title="The page it was done from">{{ e.path }}</div>{% endif %}</td>
+        <td>
+          {% if e.changes %}
+          <details class="al-changes">
+            <summary>{{ e.changes|length }} field{{ e.changes|length|pluralize }} ▾</summary>
+            <table>
+              {% for field, values in e.changes.items %}
+              <tr><th>{{ field }}</th>
+                <td>{% if values.0 is not None %}<span class="old">{{ values.0 }}</span>{% endif %}{% if values.0 is not None and values.1 is not None %} → {% endif %}{% if values.1 is not None %}<span class="new">{{ values.1 }}</span>{% endif %}</td></tr>
+              {% endfor %}
+            </table>
+          </details>
+          {% else %}<span style="color:var(--muted)">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      {% endtimezone %}
+    </tbody>
+  </table>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);flex-wrap:wrap;gap:8px">
+    <span>{{ page_obj.paginator.count }} entr{{ page_obj.paginator.count|pluralize:"y,ies" }}{% if is_filtered %} match · {{ total }} in the log{% endif %}{% if page_obj.has_other_pages %} · page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}{% endif %}</span>
+    {% if page_obj.has_other_pages %}
+    <span style="display:flex;gap:8px">
+      {% if page_obj.has_previous %}<a class="btn-sms btn-outline-custom sm" href="?{{ query }}{% if query %}&{% endif %}page={{ page_obj.previous_page_number }}">← Newer</a>{% endif %}
+      {% if page_obj.has_next %}<a class="btn-sms btn-outline-custom sm" href="?{{ query }}{% if query %}&{% endif %}page={{ page_obj.next_page_number }}">Older →</a>{% endif %}
+    </span>
+    {% endif %}
+  </div>
+  {% else %}
+  <div style="padding:48px;text-align:center;color:var(--muted)">{% if is_filtered %}No entries match these filters.{% else %}Nothing has been logged yet.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}
