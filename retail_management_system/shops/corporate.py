@@ -113,8 +113,18 @@ def year_summary(year, today=None):
         month_i = current_month - 1
         top = (MonthlySales.objects.filter(month__year=year, shop_id__in=ids[m['key']])
                .values('shop_id', 'shop__name').annotate(total=Sum('sales')).order_by('-total')[:5])
+        # Each customer type's share of the rep's sales this year, biggest first; types with no sales come last at 0%
+        type_totals = dict.fromkeys(types[m['key']], 0)
+        for r in (MonthlySales.objects.filter(month__year=year, shop_id__in=ids[m['key']])
+                  .values('shop__customer_type').annotate(total=Sum('sales'))):
+            type_totals[r['shop__customer_type']] = r['total'] or 0
+        type_sum = sum(type_totals.values())
+        by_type = [{'type': t, 'total': v, 'pct': round(float(v) / float(type_sum) * 100, 1) if type_sum else 0}
+                   for t, v in sorted(type_totals.items(), key=lambda kv: (-kv[1], kv[0]))]
         summary.append({
             **m,
+            'by_type': by_type,
+            'by_type_total': type_sum,
             'actual': actual,
             'previous': previous,
             'target': targets[m['key']],

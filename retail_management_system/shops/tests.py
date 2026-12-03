@@ -432,6 +432,15 @@ class CorporateManagerPageTests(TestCase):
         self.assertContains(r, '2,442,955.86')
         self.assertNotContains(r, '2,442,956<')
 
+    def test_corporate_sales_shows_each_customer_types_share(self):
+        r = self.client.get(reverse('corporate_sales'), {'year': 2026})
+        ruth = next(m for m in r.context['managers'] if m['key'] == 'ruth')
+        self.assertEqual(ruth['by_type_total'], 9000)
+        self.assertEqual([(t['type'], t['total'], t['pct']) for t in ruth['by_type']],
+                         [('Government / Ministries', 7000, 77.8), ('Laundromats', 2000, 22.2)])
+        self.assertContains(r, 'Sales by customer type · 2026')
+        self.assertContains(r, 'width:77.8%')
+
     def test_clients_sorted_by_sales_with_filters_and_search(self):
         r = self.get()
         self.assertEqual(self.names(r), ['Ministry of Finance', 'Clean Laundromat', 'Quiet Laundromat'])
