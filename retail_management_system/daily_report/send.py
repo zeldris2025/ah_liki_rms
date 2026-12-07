@@ -58,8 +58,8 @@ def email(report):
     body = (f'<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#172B4D">'
             f'<p style="margin:0 0 12px;color:#3B4B66">Daily management report for {today:%A} {today.day} {today:%B %Y}, '
             f'trading day {report["days_done"]} of {report["trading_days"]}. The PDF is attached for printing.</p>'
-            f'<img src="cid:{IMAGE_ID}" width="760" alt="{html.escape(summary)}" '
-            f'style="display:block;width:100%;max-width:760px;height:auto;border:1px solid #E3E8F0">'
+            f'<img src="cid:{IMAGE_ID}" width="1100" alt="{html.escape(summary)}" '
+            f'style="display:block;width:100%;max-width:1100px;height:auto;border:1px solid #E3E8F0">'
             f'<p style="color:#94A3B8;font-size:12px;margin-top:14px">Ah Liki Investment Corp System</p></div>')
     return f'Daily Management Report · {today:%a} {today.day} {today:%b %Y}', body
 
