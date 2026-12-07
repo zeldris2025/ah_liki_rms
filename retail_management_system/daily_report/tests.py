@@ -212,7 +212,9 @@ class ScheduleTests(TestCase):
         s = ReportSettings.load()
         s.start_date, s.repeat = datetime.date(2026, 1, 1), 'trading'
         self.assertEqual(s.next_send(self.at(TODAY, 7)), self.at(TODAY, 7, 30))
-        self.assertEqual(s.next_send(self.at(datetime.date(2026, 12, 12), 9)), self.at(datetime.date(2026, 12, 14), 7, 30))
+        saturday = datetime.date(2026, 12, 12)
+        self.assertEqual(s.next_send(self.at(saturday, 9)), self.at(saturday, 9))   # due, not sent yet: goes now
+        self.assertEqual(s.next_send(self.at(saturday, 9), done_today=True), self.at(datetime.date(2026, 12, 14), 7, 30))
         s.repeat = 'once'
         self.assertIsNone(s.next_send(self.at(TODAY, 9)))
 
@@ -235,6 +237,20 @@ class ScheduleTests(TestCase):
         self.assertEqual(send_mail.call_count, 3)
 
     @mock.patch('daily_report.send.office365.send_mail')
+    def test_scheduler_heartbeat_and_today(self, send_mail, _):
+        s = ReportSettings.load()
+        self.assertFalse(send.scheduler_state(s)[0])                    # never checked: not running
+        self.assertIn('Goes at 07:30', send.today_state(s, self.at(TODAY, 7)))
+        send.run_scheduled(self.at(TODAY, 7, 31))
+        s = ReportSettings.load()
+        self.assertTrue(send.scheduler_state(s)[0])
+        self.assertIn('Sent at', send.today_state(s, self.at(TODAY, 8)))
+        ReportSettings.objects.update(checked_at=timezone.now() - datetime.timedelta(minutes=20))
+        running, words = send.scheduler_state(ReportSettings.load())
+        self.assertFalse(running)
+        self.assertIn('Always On', words)
+
+    @mock.patch('daily_report.send.office365.send_mail')
     def test_waits_for_recipients(self, send_mail, _):
         Recipient.objects.all().delete()
         self.assertIsNone(send.run_scheduled(self.at(TODAY, 8)))
@@ -252,6 +268,8 @@ class AdminTests(TestCase):
         self.assertContains(page, 'agent@ahliki.com')
         self.assertContains(page, 'Preview PDF')
         self.assertContains(page, 'Next send')
+        self.assertContains(page, 'Scheduler')
+        self.assertContains(page, "Today&#x27;s report")
 
     def test_saving_the_schedule(self):
         url = reverse('admin:daily_report_reportsettings_change', args=[ReportSettings.load().pk])

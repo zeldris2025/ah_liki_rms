@@ -11,3 +11,5 @@ segno>=1.6
 # Daily management report: the PDF (reportlab), and its PNG image (pypdfium2, prebuilt wheels, no system libraries)
 reportlab>=4.2
 pypdfium2>=4.30
+# Time zone data for Samoa time (Pacific/Apia), in case the server has none of its own
+tzdata>=2024.1

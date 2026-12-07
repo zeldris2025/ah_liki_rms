@@ -141,9 +141,63 @@ def _claim(day, now):
     return SentReport.objects.get(day=day, kind=SentReport.SCHEDULED) if claimed else None
 
 
+def heartbeat(error=''):
+    """Note that the scheduler checked just now (and the error it hit, if any), for the admin page."""
+    ReportSettings.load()
+    ReportSettings.objects.filter(pk=1).update(checked_at=timezone.now(), check_error=str(error)[:300])
+
+
+SCHEDULER_STALE = datetime.timedelta(minutes=5)
+
+
+def scheduler_state(s):
+    """(running, words) about the scheduler, from the last time it checked."""
+    if s.checked_at is None:
+        return False, ('Not running. It starts about 2 minutes after the app starts, when OFFICE365_TENANT_ID is set and '
+                       'the Startup Command is "sh startup.sh" (App Service, Configuration, General settings).')
+    age = timezone.now() - s.checked_at
+    when = timezone.localtime(s.checked_at, data.office_tz())
+    error = f' Last error: {s.check_error}' if s.check_error else ''
+    if age > SCHEDULER_STALE:
+        return False, (f'Stopped: it last checked {when:%a %d %b, %H:%M} Samoa time. Turn on Always On (App Service, '
+                       f'Configuration, General settings) so the app never sleeps, then restart the app.{error}')
+    return True, f'Running: last checked at {when:%H:%M} Samoa time.{error}'
+
+
+def today_scheduled(day):
+    return SentReport.objects.filter(day=day, kind=SentReport.SCHEDULED).first()
+
+
+def today_state(s, now):
+    """What is happening with today's scheduled report, in words."""
+    run = today_scheduled(now.date())
+    if run:
+        at = timezone.localtime(run.updated_at, data.office_tz())
+        if run.status == 'Sent':
+            return f'Sent at {at:%H:%M} to {run.sent_to}. The next one follows the schedule; Send now sends another today.'
+        if run.status == 'Failed':
+            more = 'It will try again in 10 minutes.' if run.attempts < MAX_ATTEMPTS else 'No more tries today.'
+            return f'Failed at {at:%H:%M} (try {run.attempts} of {MAX_ATTEMPTS}): {run.detail} {more}'
+        return 'Sending now.'
+    if not s.enabled:
+        return 'Not sending: sending is off.'
+    if not s.sends_on(now.date()):
+        return 'Not sending today: today is not a send day in this schedule.'
+    if not (s.to_addresses() or s.cc_addresses()):
+        return 'Waiting: add at least one active recipient below.'
+    if not mail_ready():
+        return 'Waiting: Microsoft 365 email is not set up.'
+    if now.time() < s.send_time:
+        return f'Goes at {s.send_time:%H:%M} Samoa time.'
+    running, _ = scheduler_state(s)
+    return ('Due now: the scheduler sends it within a minute.' if running
+            else 'Due, but the scheduler is not running (see Scheduler above).')
+
+
 def run_scheduled(now=None):
     """Send today's report if it's time and it hasn't gone yet. Returns the SentReport it sent (or tried), or None."""
     now = now or data.office_now()
+    heartbeat()
     s = ReportSettings.load()
     if not is_due(s, now):
         return None

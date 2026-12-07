@@ -37,6 +37,9 @@ class ReportSettings(models.Model):
     month_day    = models.PositiveSmallIntegerField('Day of the month', null=True, blank=True,
                                                     help_text='For "Once a month": 1–31. In a shorter month it goes on the last day.')
     updated_at   = models.DateTimeField(auto_now=True)
+    # Written by the scheduler (manage.py daily_report run --loop) each minute, so the admin page can say it is running
+    checked_at   = models.DateTimeField('Scheduler last checked', null=True, blank=True, editable=False)
+    check_error  = models.CharField(max_length=300, blank=True, editable=False)
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -70,12 +73,17 @@ class ReportSettings(models.Model):
             return bool(self.month_day) and day.day == min(self.month_day, last)
         return True   # every day
 
-    def next_send(self, now):
-        """The next date and time the schedule sends at or after `now` (an office-time datetime), or None."""
+    def next_send(self, now, done_today=False):
+        """The next date and time the schedule sends at or after `now` (an office-time datetime), or None.
+        done_today: today's scheduled report has gone already, so the next one is tomorrow at the earliest."""
         if not self.enabled:
             return None
         day = now.date()
-        if now.time() >= self.send_time:   # today's slot has passed (or is going now)
+        if done_today:
+            day += datetime.timedelta(days=1)
+        elif now.time() >= self.send_time:
+            if self.sends_on(day):   # due and not sent yet: the scheduler sends it within a minute
+                return now.replace(second=0, microsecond=0)
             day += datetime.timedelta(days=1)
         for _ in range(400):
             if self.end_date and day > self.end_date:

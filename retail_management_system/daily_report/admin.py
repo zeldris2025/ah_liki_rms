@@ -41,18 +41,33 @@ class ReportSettingsAdmin(admin.ModelAdmin):
     fieldsets = [
         ('Schedule', {'fields': ['enabled', ('start_date', 'end_date'), 'send_time', 'repeat', 'weekdays', 'month_day',
                                  'next_send']}),
-        ('Email', {'fields': ['sender', 'email_status', 'last_sent']}),
+        ('Status', {'fields': ['today', 'scheduler', 'email_status', 'sender', 'last_sent']}),
     ]
-    readonly_fields = ['next_send', 'sender', 'email_status', 'last_sent']
+    readonly_fields = ['next_send', 'today', 'scheduler', 'sender', 'email_status', 'last_sent']
 
     @admin.display(description='Next send')
     def next_send(self, obj):
         if not obj or not obj.enabled:
             return 'Sending is off'
-        when = obj.next_send(data.office_now())
+        now = data.office_now()
+        run = send.today_scheduled(now.date())
+        done = bool(run) and (run.status == 'Sent' or run.attempts >= send.MAX_ATTEMPTS)
+        when = obj.next_send(now, done_today=done)
         if when is None:
             return 'No more sends: the schedule has ended'
-        return f'{when:%A} {when.day} {when:%B %Y}, {when:%H:%M} Samoa time  ·  {obj.describe()}'
+        return f'{when:%A} {when.day} {when:%B %Y}, {when:%H:%M} Samoa time ({obj.describe().lower()})'
+
+    @admin.display(description="Today's report")
+    def today(self, obj):
+        return send.today_state(obj, data.office_now()) if obj else ''
+
+    @admin.display(description='Scheduler')
+    def scheduler(self, obj):
+        if not obj:
+            return ''
+        running, words = send.scheduler_state(obj)
+        colour = '#0B7A6B' if running else '#B02E24'
+        return format_html('<b style="color:{}">{}</b>', colour, words)
 
     @admin.display(description='Sent from')
     def sender(self, obj):
@@ -71,7 +86,7 @@ class ReportSettingsAdmin(admin.ModelAdmin):
         if not run:
             return 'Not sent yet'
         detail = f' ({run.detail})' if run.detail else ''
-        return f'{run.day:%a %d %b %Y} · {run.get_kind_display()} · {run.status}{detail}'
+        return f'{run.day:%a %d %b %Y}, {run.get_kind_display().lower()}: {run.status}{detail}'
 
     def has_add_permission(self, request):
         return not ReportSettings.objects.exists()

@@ -36,6 +36,7 @@ class Command(BaseCommand):
                 raise CommandError(run.detail)
             self.stdout.write(self.style.SUCCESS(f'Sent from {send.sender()} to {run.sent_to}.'))
         else:
+            self.stdout.write(f'Daily report scheduler started; sending from {send.sender()}.')
             while True:
                 try:
                     run = send.run_scheduled()
@@ -43,6 +44,10 @@ class Command(BaseCommand):
                         self.stdout.write(f'Daily report {run.day}: {run.status} {run.detail}'.strip())
                 except Exception as exc:   # keep the loop alive, e.g. through a locked database
                     self.stderr.write(f'Daily report check failed: {exc}')
+                    try:
+                        send.heartbeat(error=f'{type(exc).__name__}: {exc}')
+                    except Exception:
+                        pass
                 if not loop:
                     break
                 close_old_connections()
