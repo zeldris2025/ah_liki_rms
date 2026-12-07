@@ -91,15 +91,20 @@ MAX_ATTACHMENTS_BYTES = 3 * 1024 * 1024
 UPLOAD_CHUNK_BYTES = 320 * 1024 * 10   # under Graph's 4 MB per chunk
 
 
-def _file_attachment(name, content_type, data):
-    return {'@odata.type': '#microsoft.graph.fileAttachment', 'name': name, 'contentType': content_type,
+def _file_attachment(name, content_type, data, content_id=None):
+    """A file attachment; with a content_id it is inline, shown where the body has <img src="cid:content_id">."""
+    item = {'@odata.type': '#microsoft.graph.fileAttachment', 'name': name, 'contentType': content_type,
             'contentBytes': base64.b64encode(data).decode()}
+    if content_id:
+        item.update(isInline=True, contentId=content_id)
+    return item
 
 
 def send_mail(to, subject, body_html, sender=None, attachments=(), cc=()):
     """Send an HTML email from a mailbox in the tenant: `sender` (e.g. the person who booked a car), or the
     configured OFFICE365_SENDER. Mail.Send as an application permission can send from any mailbox.
-    `cc`: addresses copied in. `attachments`: (file name, content type, bytes). Up to MAX_ATTACHMENTS_BYTES in all they go in the one request;
+    `cc`: addresses copied in. `attachments`: (file name, content type, bytes), plus an optional content id that
+    makes it an inline image (see _file_attachment). Up to MAX_ATTACHMENTS_BYTES in all they go in the one request;
     more than that needs the Mail.ReadWrite permission too (see _send_large).
     Raises Office365Error with Microsoft's reason."""
     sender = sender or _config()['SENDER']
@@ -110,7 +115,7 @@ def send_mail(to, subject, body_html, sender=None, attachments=(), cc=()):
     }
     if cc:
         message['ccRecipients'] = [{'emailAddress': {'address': a}} for a in cc]
-    if sum(len(data) for _, _, data in attachments) > MAX_ATTACHMENTS_BYTES:
+    if sum(len(a[2]) for a in attachments) > MAX_ATTACHMENTS_BYTES:
         return _send_large(sender, message, attachments)
     if attachments:
         message['attachments'] = [_file_attachment(*a) for a in attachments]
@@ -126,14 +131,17 @@ def _send_large(sender, message, attachments):
     draft = _request(box, json.dumps(message).encode(), {**auth, 'Content-Type': 'application/json'})
     url = f"{box}/{urllib.parse.quote(draft['id'], safe='')}"
     try:
-        for name, content_type, data in attachments:
+        for name, content_type, data, *inline in attachments:
+            content_id = inline[0] if inline else None
             if len(data) <= MAX_ATTACHMENTS_BYTES:
-                _request(f'{url}/attachments', json.dumps(_file_attachment(name, content_type, data)).encode(),
+                _request(f'{url}/attachments', json.dumps(_file_attachment(name, content_type, data, content_id)).encode(),
                          {**auth, 'Content-Type': 'application/json'})
                 continue
-            session = _request(f'{url}/attachments/createUploadSession', json.dumps({'AttachmentItem': {
-                'attachmentType': 'file', 'name': name, 'size': len(data), 'contentType': content_type}}).encode(),
-                {**auth, 'Content-Type': 'application/json'})
+            item = {'attachmentType': 'file', 'name': name, 'size': len(data), 'contentType': content_type}
+            if content_id:
+                item.update(isInline=True, contentId=content_id)
+            session = _request(f'{url}/attachments/createUploadSession', json.dumps({'AttachmentItem': item}).encode(),
+                               {**auth, 'Content-Type': 'application/json'})
             for start in range(0, len(data), UPLOAD_CHUNK_BYTES):   # the upload address carries its own token
                 chunk = data[start:start + UPLOAD_CHUNK_BYTES]
                 _request(session['uploadUrl'], chunk, {

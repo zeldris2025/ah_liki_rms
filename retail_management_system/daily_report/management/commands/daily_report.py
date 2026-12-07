@@ -24,7 +24,7 @@ class Command(BaseCommand):
         if action == 'render':
             report = data.build(day)
             os.makedirs(out, exist_ok=True)
-            for name, _, body in send.attachments(report):
+            for name, _, body, *_ in send.attachments(report):
                 path = os.path.join(out, name)
                 with open(path, 'wb') as f:
                     f.write(body)

@@ -45,42 +45,30 @@ def mail_ready():
 
 # ── The email ───────────────────────────────────────────────────────────────────
 
-_INK = {'reached': '#0F9D8A', 'on': '#0F9D8A', 'risk': '#B7791F', 'off': '#C9372C', 'missed': '#C9372C',
-        'none': '#64748B', 'nodata': '#64748B'}
-
-
-def _line(label, tile):
-    """One headline: the section, its figure and, in its status colour, how it's doing."""
-    e = html.escape
-    status = ''
-    if tile.get('note'):
-        colour = _INK.get(tile.get('status'), '#3B4B66')
-        status = f' · <span style="color:{colour};font-weight:700">{e(tile["note"])}</span>'
-    figure = e(tile['value'] + (' ' + tile['of'] if tile.get('of') else ''))
-    return (f'<tr><td style="padding:6px 14px 6px 0;color:#64748B;white-space:nowrap">{e(label)}</td>'
-            f'<td style="padding:6px 0"><b>{figure}</b> · {e(tile["sub"])}{status}</td></tr>')
+IMAGE_ID = 'daily-report'   # the content id the body's <img> points at
 
 
 def email(report):
-    """(subject, HTML body): four headline lines; the full report is in the attachments."""
+    """(subject, HTML body): the report's image shown in the email itself, under a one-line heading. The headline
+    figures are the image's alt text, for anyone whose mail client holds images back. The PDF is attached."""
     today = report['today']
-    t = render.tiles(report)
-    rows = ''.join(_line(label, tile) for label, tile in zip(
-        ('Corporate sales', 'Sites sales', 'Social followers', 'Product sales'), t))
+    summary = '; '.join(f'{label}: {t["value"]}{" " + t["of"] if t.get("of") else ""}, {t.get("note") or t["sub"]}'
+                        for label, t in zip(('Corporate sales', 'Sites sales', 'Social followers', 'Product sales'),
+                                            render.tiles(report)))
     body = (f'<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#172B4D">'
-            f'<h2 style="margin:0;font-size:19px;color:#14243A">Daily Management Report</h2>'
-            f'<p style="margin:2px 0 12px;color:#64748B">{today:%A} {today.day} {today:%B %Y} · '
-            f'trading day {report["days_done"]} of {report["trading_days"]}</p>'
-            f'<table style="border-collapse:collapse">{rows}</table>'
-            f'<p style="margin:14px 0 0;color:#3B4B66">The full report, with the graphs, is attached as a PDF and as an image.</p>'
-            f'<p style="color:#94A3B8;font-size:12px;margin-top:16px">Ah Liki Investment Corp System</p></div>')
+            f'<p style="margin:0 0 12px;color:#3B4B66">Daily management report for {today:%A} {today.day} {today:%B %Y}, '
+            f'trading day {report["days_done"]} of {report["trading_days"]}. The PDF is attached for printing.</p>'
+            f'<img src="cid:{IMAGE_ID}" width="760" alt="{html.escape(summary)}" '
+            f'style="display:block;width:100%;max-width:760px;height:auto;border:1px solid #E3E8F0">'
+            f'<p style="color:#94A3B8;font-size:12px;margin-top:14px">Ah Liki Investment Corp System</p></div>')
     return f'Daily Management Report · {today:%a} {today.day} {today:%b %Y}', body
 
 
 def attachments(report):
+    """The PDF as an attachment, and the PNG as the inline image the email shows."""
     name = f'Ah Liki daily report {report["today"]:%Y-%m-%d}'
     return [(f'{name}.pdf', 'application/pdf', render.pdf_bytes(report)),
-            (f'{name}.png', 'image/png', render.png_bytes(report))]
+            (f'{name}.png', 'image/png', render.png_bytes(report), IMAGE_ID)]
 
 
 # ── Sending ─────────────────────────────────────────────────────────────────────

@@ -136,6 +136,9 @@ class SendTests(TestCase):
         names = [a[0] for a in kwargs['attachments']]
         self.assertEqual(names, ['Ah Liki daily report 2026-12-08.pdf', 'Ah Liki daily report 2026-12-08.png'])
         self.assertTrue(kwargs['attachments'][1][2].startswith(b'\x89PNG'))
+        self.assertEqual(kwargs['attachments'][1][3], send.IMAGE_ID)   # the image is shown in the email, not attached
+        self.assertIn(f'src="cid:{send.IMAGE_ID}"', args[2])
+        self.assertEqual(len(kwargs['attachments'][0]), 3)                # the PDF stays an attachment
 
     @mock.patch('daily_report.send.office365.send_mail', side_effect=send.office365.Office365Error('HTTP 404: MailboxNotEnabledForRESTAPI'))
     def test_failure_is_recorded(self, send_mail):
@@ -148,6 +151,14 @@ class SendTests(TestCase):
         run = send.send_now(today=TODAY)
         self.assertEqual(run.status, 'Failed')
         self.assertIn('No recipients', run.detail)
+
+
+class InlineImageTests(TestCase):
+    def test_graph_payload(self):
+        from fe_orders import office365
+        item = office365._file_attachment('r.png', 'image/png', b'x', 'daily-report')
+        self.assertEqual((item['isInline'], item['contentId']), (True, 'daily-report'))
+        self.assertNotIn('isInline', office365._file_attachment('r.pdf', 'application/pdf', b'x'))
 
 
 @override_settings(OFFICE365=OFFICE365)
