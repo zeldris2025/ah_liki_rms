@@ -182,6 +182,13 @@ class ScheduleTests(TestCase):
         send.run_scheduled(self.at(TODAY + datetime.timedelta(days=1), 7, 45))
         self.assertEqual(send_mail.call_count, 2)
 
+    def test_history_older_than_a_week_is_deleted(self, _):
+        for age in (0, 7, 8, 30):
+            SentReport.objects.create(day=TODAY - datetime.timedelta(days=age), kind='manual', status='Sent')
+        send.run_scheduled(self.at(TODAY, 6))
+        kept = sorted((TODAY - r.day).days for r in SentReport.objects.all())
+        self.assertEqual(kept, [0, 7])
+
     @mock.patch('daily_report.send.office365.send_mail')
     def test_start_and_end_dates(self, send_mail, _):
         ReportSettings.objects.update(start_date=TODAY + datetime.timedelta(days=1), end_date=TODAY + datetime.timedelta(days=2))

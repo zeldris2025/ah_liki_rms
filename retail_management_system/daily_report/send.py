@@ -27,6 +27,13 @@ log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 RETRY_AFTER = datetime.timedelta(minutes=10)
 STUCK_AFTER = datetime.timedelta(minutes=30)   # a send still "Sending" this long ago died with its process
+KEEP_HISTORY = datetime.timedelta(days=7)      # Sent reports older than this are deleted automatically
+
+
+def prune_history(today):
+    """Delete Sent reports from before the last 7 days, so the history never holds more than a week."""
+    deleted, _ = SentReport.objects.filter(day__lt=today - KEEP_HISTORY).delete()
+    return deleted
 
 
 class ReportNotSent(Exception):
@@ -198,6 +205,7 @@ def run_scheduled(now=None):
     """Send today's report if it's time and it hasn't gone yet. Returns the SentReport it sent (or tried), or None."""
     now = now or data.office_now()
     heartbeat()
+    prune_history(now.date())
     s = ReportSettings.load()
     if not is_due(s, now):
         return None
