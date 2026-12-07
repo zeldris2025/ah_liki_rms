@@ -23,6 +23,11 @@ if [ -n "$WAHA_URL" ]; then
     (sleep 90; exec python manage.py whatsapp retry --loop) &
 fi
 
+# Email the daily management report each morning (recipients and time are set in the admin panel)
+if [ -n "$OFFICE365_TENANT_ID" ]; then
+    (sleep 120; exec python manage.py daily_report run --loop) &
+fi
+
 # entrypoint.sh: seed the database on first start, migrate, collect static files; then the app server.
 # --timeout 230 matches App Service's own request limit.
 exec sh entrypoint.sh gunicorn retail_management_system.wsgi:application \

@@ -8,3 +8,6 @@ gunicorn>=22.0
 whitenoise>=6.6
 # Career Connect printable QR code (pure Python, no other dependencies)
 segno>=1.6
+# Daily management report: the PDF (reportlab), and its PNG image (pypdfium2, prebuilt wheels, no system libraries)
+reportlab>=4.2
+pypdfium2>=4.30

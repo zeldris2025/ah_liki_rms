@@ -96,10 +96,10 @@ def _file_attachment(name, content_type, data):
             'contentBytes': base64.b64encode(data).decode()}
 
 
-def send_mail(to, subject, body_html, sender=None, attachments=()):
+def send_mail(to, subject, body_html, sender=None, attachments=(), cc=()):
     """Send an HTML email from a mailbox in the tenant: `sender` (e.g. the person who booked a car), or the
     configured OFFICE365_SENDER. Mail.Send as an application permission can send from any mailbox.
-    `attachments`: (file name, content type, bytes). Up to MAX_ATTACHMENTS_BYTES in all they go in the one request;
+    `cc`: addresses copied in. `attachments`: (file name, content type, bytes). Up to MAX_ATTACHMENTS_BYTES in all they go in the one request;
     more than that needs the Mail.ReadWrite permission too (see _send_large).
     Raises Office365Error with Microsoft's reason."""
     sender = sender or _config()['SENDER']
@@ -108,6 +108,8 @@ def send_mail(to, subject, body_html, sender=None, attachments=()):
         'body': {'contentType': 'HTML', 'content': body_html},
         'toRecipients': [{'emailAddress': {'address': a}} for a in to],
     }
+    if cc:
+        message['ccRecipients'] = [{'emailAddress': {'address': a}} for a in cc]
     if sum(len(data) for _, _, data in attachments) > MAX_ATTACHMENTS_BYTES:
         return _send_large(sender, message, attachments)
     if attachments:

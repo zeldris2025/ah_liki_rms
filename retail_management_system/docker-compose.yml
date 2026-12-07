@@ -41,6 +41,27 @@ services:
       - web
       - waha
 
+  # Emails the daily management report once a day, at the time set in the admin panel (checks once a minute).
+  # Needs the OFFICE365_* settings and DAILY_REPORT_SENDER from .env.
+  reporter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: retail-reporter
+    restart: unless-stopped
+    entrypoint: []   # the web service runs the migrations
+    command: ["python", "manage.py", "daily_report", "run", "--loop"]
+    env_file: [.env]
+    environment:
+      DATABASE_PATH: "/data/db.sqlite3"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - .:/app
+      - sqlite_data:/data
+    working_dir: /app
+    depends_on:
+      - web
+
   # WhatsApp HTTP API for FE order notifications. Credentials come from .env, so they stay the same on every restart.
   # The WhatsApp login lives in ./sessions: keep that folder, or you'll have to scan the QR code again.
   waha:

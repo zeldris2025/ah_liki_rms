@@ -1,0 +1,25 @@
+{% extends "admin/change_form.html" %}
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:daily_report_preview_pdf' %}" target="_blank">Preview PDF</a></li>
+  <li><a href="{% url 'admin:daily_report_preview_png' %}" target="_blank">Preview image</a></li>
+  {{ block.super }}
+{% endblock %}
+{% block after_field_sets %}
+  <p class="help" style="margin:8px 0 14px">
+    The report covers this month so far: corporate sales and sites sales against target with a month-end forecast,
+    the Facebook and Instagram numbers, and the Product Sales quick links. It is emailed with a PDF and an image of the
+    whole report attached. Recipients set to <b>To</b> are addressed directly; <b>Cc</b> are copied in.
+  </p>
+{% endblock %}
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  <div class="submit-row" style="margin-top:6px">
+    <button type="submit" form="daily-report-send-now" class="button" style="padding:10px 15px"
+            onclick="return confirm('Email today\'s report now to the saved recipients? Save any changes first.')">
+      Send now to the saved recipients</button>
+  </div>
+{% endblock %}
+{% block content %}
+  {{ block.super }}
+  <form id="daily-report-send-now" method="post" action="{% url 'admin:daily_report_send_now' %}">{% csrf_token %}</form>
+{% endblock %}

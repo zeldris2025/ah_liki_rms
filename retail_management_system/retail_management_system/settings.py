@@ -110,6 +110,7 @@ INSTALLED_APPS = [
     'aj_sales',
     'import_export',
     'audit',
+    'daily_report',
 ]
 
 MIDDLEWARE = [
@@ -260,6 +261,11 @@ OFFICE365 = {
     'ISSUE_EMAILS':  os.environ.get('OFFICE365_ISSUE_EMAILS', ''),   # comma-separated, who gets new FE issues
     'WHATSAPP_ALERT_EMAILS': os.environ.get('OFFICE365_WHATSAPP_ALERT_EMAILS', ''),   # who hears when an order's WhatsApp message fails
 }
+
+# The daily management report (corporate sales, sites, social numbers, Product QTY targets) emailed each morning
+# through the Microsoft 365 settings above. Recipients and the send time are set in the admin panel (Daily Report).
+# The sender must be a mailbox (or shared mailbox) in the Microsoft 365 tenant.
+DAILY_REPORT_SENDER = os.environ.get('DAILY_REPORT_SENDER', 'agent@ahliki.com')
 
 # Large requests: bulk deletes in the admin post one field per selected row, and big CSV uploads.
 DATA_UPLOAD_MAX_NUMBER_FIELDS = None             # no limit on the number of form fields

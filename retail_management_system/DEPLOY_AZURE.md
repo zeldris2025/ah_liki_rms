@@ -47,6 +47,7 @@ Add each one as an App setting (Name = left side, Value = right side). Make rand
 | `OFFICE365_ORDER_EMAILS`          | who gets new FE orders, comma-separated                                  |
 | `OFFICE365_ISSUE_EMAILS`          | who gets new FE issues                                                   |
 | `OFFICE365_WHATSAPP_ALERT_EMAILS` | who hears when a WhatsApp message fails                                  |
+| `DAILY_REPORT_SENDER`             | the mailbox the daily management report comes from (default `agent@ahliki.com`; it must exist in Microsoft 365, a shared mailbox is fine) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ORDERS_CHAT_ID` | if you use Telegram                                        |
 | `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION`, `WHATSAPP_ORDERS_CHAT_ID` | see "WhatsApp" below                  |
 
@@ -89,6 +90,23 @@ WAHA can't run inside the Python app, so it gets its own small Web App:
    `WAHA_SESSION=default` and `WHATSAPP_ORDERS_CHAT_ID`.
 
 One WhatsApp login can't run in two places, so stop WAHA on the office server when you switch.
+
+## Daily management report
+
+Every morning (07:30 Samoa time by default) the system emails a report of this month so far: corporate sales and
+sites sales against target with a month-end forecast, the Facebook and Instagram numbers, and the Product Sales quick
+links. A PDF and a PNG image of the whole report are attached. It is sent from `DAILY_REPORT_SENDER`
+(`agent@ahliki.com`) through the same Microsoft 365 app as the other emails.
+
+- **Who gets it, and when:** admin panel → Daily Report → Settings and recipients. Add each person as **To** or **Cc**.
+  The same page has **Preview PDF**, **Preview image** and **Send now**.
+- **The sender mailbox:** create `agent@ahliki.com` in Microsoft 365 (a shared mailbox needs no licence). If the
+  Mail.Send permission is limited to certain mailboxes with an application access policy, add this one to it.
+- **What sends it:** `startup.sh` starts `python manage.py daily_report run --loop` when `OFFICE365_TENANT_ID` is set
+  (with Docker, the `reporter` service). It sends once a day; if Microsoft 365 refuses, it tries again 10 minutes
+  later, up to 3 times. Every send is listed under Daily Report → Sent reports.
+- **By hand:** `python manage.py daily_report send --to you@ahliki.ws` emails it now;
+  `python manage.py daily_report render --out /tmp/report` saves the PDF and image without emailing.
 
 ## Adding your own domain later
 
